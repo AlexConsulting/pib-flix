@@ -1,14 +1,25 @@
 <!DOCTYPE html>
 <!--
   PIBFlix — vídeos da Primeira Igreja Batista de Mauá
-  Desenvolvido por Alex Silva - 2026 | V. 1.4.0
+  Desenvolvido por Alex Silva - 2026 | V. 1.5.0
 -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a1a24">
-<title>PIBFlix</title>
+<title>PIBFlix — Streaming da PIB de Mauá</title>
+<meta name="description" content="Cultos, pregações e devocionais da Primeira Igreja Batista de Mauá.">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIBFlix">
+<meta property="og:title" content="PIBFlix — Streaming da PIB de Mauá">
+<meta property="og:description" content="Cultos, pregações e devocionais da Primeira Igreja Batista de Mauá.">
+<meta property="og:url" content="https://alexconsulting.github.io/pib-flix/">
+<meta property="og:image" content="https://alexconsulting.github.io/pib-flix/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -72,6 +83,21 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 #player .frame p{padding:20px}
 #player iframe{width:100%;height:100%;border:0}
 #player h2{margin:14px 0 8px;font-size:1.2em}
+.live{margin:6px var(--pad) 4px;padding:12px 18px;border-radius:var(--radius);background:linear-gradient(90deg,#5b1a24,var(--card) 70%);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.live[hidden]{display:none}
+.live.soon{background:var(--card)}
+.live .t{flex:1;min-width:200px}
+.live .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b3b;margin-right:8px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.skel{display:flex;gap:14px;padding:30px var(--pad);overflow:hidden}
+.skel i{flex:0 0 clamp(220px,24vw,340px);aspect-ratio:16/10;border-radius:var(--radius);background:linear-gradient(90deg,var(--bg2),var(--card),var(--bg2));background-size:200% 100%;animation:shine 1.3s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.err{max-width:560px;margin:40px auto;padding:0 var(--pad);text-align:center}
+.err h2{padding:0;font-size:1.8em;margin-bottom:8px}
+.err p{color:var(--mute);margin-bottom:18px}
+.err .acts{justify-content:center}
+.err details{margin-top:22px;color:var(--mute);font-size:.8em}
+a.btn{display:inline-block;text-decoration:none}
 .stage{position:relative}
 .nextbox{position:absolute;right:16px;bottom:16px;max-width:min(380px,90%);background:rgba(10,26,36,.95);border:1px solid var(--line);border-radius:var(--radius);padding:14px;z-index:3}
 .nextbox p{color:var(--mute);font-size:.85em}
@@ -112,7 +138,7 @@ html.tv .hero{min-height:46vh}
   .hero h1{font-size:1.25em}
   .row .card{flex-basis:72vw}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -133,11 +159,12 @@ html.tv .hero{min-height:46vh}
     </select>
   </div>
 </header>
+<div class="live" id="live" hidden></div>
 <div class="chips" id="chips" aria-label="Categorias"></div>
 <div class="chips" id="chips2" hidden aria-label="Séries e playlists"></div>
 <div id="hero"></div>
-<main id="main"><p class="msg">Carregando vídeos…</p></main>
-<footer>Desenvolvido por Alex Silva - 2026 | V. 1.4.0<br><button class="more tvb" id="tvbtn"></button></footer>
+<main id="main"><div class="skel" aria-busy="true" aria-label="Carregando vídeos"><i></i><i></i><i></i><i></i><i></i><i></i></div></main>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 1.5.0<br><button class="more tvb" id="tvbtn"></button></footer>
 
 <div id="player" role="dialog" aria-modal="true" aria-label="Reprodutor">
   <div class="box">
@@ -170,6 +197,8 @@ const CONFIG = {
   HIDE_SHORTS: true,                         // esconde vídeos de até 60 segundos
   USE_PLAYLISTS: true,                       // usa as playlists do canal como categorias
   MAX_PLAYLISTS: 15,
+  CACHE_MINUTES: 60,                         // tempo em que o catálogo salvo no aparelho é considerado atual
+  LIVE_CHECK_MINUTES: 10,                    // de quanto em quanto tempo verifica transmissão ao vivo (0 = desliga)
   AUTOPLAY_NEXT: true, NEXT_SECONDS: 8,       // toca o próximo da série ao terminar (com contagem regressiva)
   // Conteúdo a esconder do catálogo
   HIDE_VIDEO_IDS: [],                        // ex.: ["abc123XYZ_-"]
@@ -193,7 +222,7 @@ const CONFIG = {
   }
 };
 
-let ALL = [], V = {}, PL = [], CATS = [], cat = "";
+let ALL = [], V = {}, PL = [], CATS = [], LIVE = [], cat = "", booted = false;
 const $ = id => document.getElementById(id);
 const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -217,39 +246,84 @@ const bg = u => u ? `background-image:url('${u}')` : "";
 async function api(path, params){
   const u = new URL("https://www.googleapis.com/youtube/v3/"+path);
   Object.entries({...params,key:CONFIG.API_KEY}).forEach(([k,v])=>u.searchParams.set(k,v));
-  const r = await fetch(u); if(!r.ok) throw new Error("API "+r.status); return r.json();
+  const r = await fetch(u);
+  if(!r.ok){ let reason=""; try{ reason=(await r.json()).error.errors[0].reason; }catch(_){} const e=new Error("API "+r.status+(reason?" · "+reason:"")); e.reason=reason; throw e; }
+  return r.json();
+}
+
+async function fetchCatalog(){
+  const uploads = "UU"+CONFIG.CHANNEL_ID.slice(2), items=[]; let token="";
+  do{
+    const d = await api("playlistItems",{part:"snippet,contentDetails",playlistId:uploads,maxResults:50,pageToken:token});
+    items.push(...d.items); token = d.nextPageToken||"";
+  }while(token && items.length<CONFIG.MAX_VIDEOS);
+  const dur = {}, lv = {};
+  for(let i=0;i<items.length;i+=50){
+    const ids = items.slice(i,i+50).map(x=>x.contentDetails.videoId).join(",");
+    (await api("videos",{part:"contentDetails,snippet",id:ids})).items.forEach(v=>{ dur[v.id]=secs(v.contentDetails.duration); lv[v.id]=v.snippet.liveBroadcastContent||"none"; });
+  }
+  const list = items.map(x=>{ const t=x.snippet.thumbnails||{}, id=x.contentDetails.videoId; return {
+    id, title:x.snippet.title, date:x.contentDetails.videoPublishedAt||x.snippet.publishedAt,
+    thumb:(t.high||t.medium||{}).url||"", big:(t.maxres||t.standard||t.high||{}).url||"",
+    dur:dur[id]||0, live:lv[id]||"none", cat:category(x.snippet.title), desc:(x.snippet.description||"").slice(0,1200)
+  };}).filter(v=>v.title!=="Private video"&&v.title!=="Deleted video"&&!(CONFIG.HIDE_SHORTS&&v.dur>0&&v.dur<=60));
+  let pl=[];
+  if(CONFIG.USE_PLAYLISTS){
+    try{
+      const r = await api("playlists",{part:"snippet",channelId:CONFIG.CHANNEL_ID,maxResults:50});
+      const res = await Promise.all(r.items.slice(0,CONFIG.MAX_PLAYLISTS).map(async p=>{
+        try{ const it=await api("playlistItems",{part:"contentDetails",playlistId:p.id,maxResults:50});
+             return {title:p.snippet.title,ids:it.items.map(x=>x.contentDetails.videoId)}; }catch(e){ return null; }
+      }));
+      pl = res.filter(Boolean);
+    }catch(e){ pl=[]; }
+  }
+  return {ALL:list,PL:pl};
 }
 
 async function load(){
   if(!CONFIG.API_KEY) return demo();
+  const c=store.get("pib_cat2",null), ok=!!(c&&c.ch===CONFIG.CHANNEL_ID&&Array.isArray(c.ALL));
+  if(ok){ ALL=c.ALL; PL=c.PL||[]; finalize(); checkLive(); if(Date.now()-c.ts<CONFIG.CACHE_MINUTES*60000) return; }
   try{
-    const uploads = "UU"+CONFIG.CHANNEL_ID.slice(2), items=[]; let token="";
-    do{
-      const d = await api("playlistItems",{part:"snippet,contentDetails",playlistId:uploads,maxResults:50,pageToken:token});
-      items.push(...d.items); token = d.nextPageToken||"";
-    }while(token && items.length<CONFIG.MAX_VIDEOS);
-    const dur = {};
-    for(let i=0;i<items.length;i+=50){
-      const ids = items.slice(i,i+50).map(x=>x.contentDetails.videoId).join(",");
-      (await api("videos",{part:"contentDetails",id:ids})).items.forEach(v=>dur[v.id]=secs(v.contentDetails.duration));
-    }
-    ALL = items.map(x=>{ const t=x.snippet.thumbnails||{}; return {
-      id:x.contentDetails.videoId, title:x.snippet.title, date:x.contentDetails.videoPublishedAt||x.snippet.publishedAt,
-      thumb:(t.high||t.medium||{}).url||"", big:(t.maxres||t.standard||t.high||{}).url||"",
-      dur:dur[x.contentDetails.videoId]||0, cat:category(x.snippet.title), desc:x.snippet.description||""
-    };}).filter(v=>v.title!=="Private video"&&v.title!=="Deleted video"&&!(CONFIG.HIDE_SHORTS&&v.dur>0&&v.dur<=60));
-    if(CONFIG.USE_PLAYLISTS){
-      try{
-        const pl = await api("playlists",{part:"snippet",channelId:CONFIG.CHANNEL_ID,maxResults:50});
-        const res = await Promise.all(pl.items.slice(0,CONFIG.MAX_PLAYLISTS).map(async p=>{
-          try{ const it=await api("playlistItems",{part:"contentDetails",playlistId:p.id,maxResults:50});
-               return {title:p.snippet.title,ids:it.items.map(x=>x.contentDetails.videoId)}; }catch(e){ return null; }
-        }));
-        PL = res.filter(Boolean);
-      }catch(e){ PL = []; }
-    }
-    finalize();
-  }catch(e){ $("main").innerHTML='<p class="msg">Não foi possível carregar os vídeos ('+esc(e.message)+'). Verifique a chave da API e as restrições de domínio.</p>'; }
+    const d=await fetchCatalog();
+    store.set("pib_cat2",{ts:Date.now(),ch:CONFIG.CHANNEL_ID,ALL:d.ALL,PL:d.PL});
+    ALL=d.ALL; PL=d.PL; finalize(); if(!ok) checkLive();
+  }catch(e){ if(!ok) showError(e); }
+}
+
+function showError(e){
+  const q=e&&e.reason==="quotaExceeded";
+  const txt=!navigator.onLine?"Você parece estar sem conexão com a internet.":q?"O limite diário de consultas ao YouTube foi atingido. Tente novamente mais tarde.":"Não conseguimos carregar os vídeos agora. Tente novamente em instantes.";
+  $("main").innerHTML=`<div class="err"><h2>Ops!</h2><p>${txt}</p><div class="acts"><button class="btn" onclick="location.reload()">Tentar de novo</button><a class="btn ghost" href="https://www.youtube.com/@pibdemauasp" target="_blank" rel="noopener">Abrir o canal no YouTube</a></div><details><summary>Detalhes técnicos</summary><p>${esc((e&&e.message)||"")}</p></details></div>`;
+}
+
+/* ===== Ao vivo ===== */
+async function checkLive(){
+  if(!CONFIG.API_KEY) return;
+  try{
+    const d=await api("playlistItems",{part:"contentDetails",playlistId:"UU"+CONFIG.CHANNEL_ID.slice(2),maxResults:8});
+    const r=await api("videos",{part:"snippet,liveStreamingDetails",id:d.items.map(x=>x.contentDetails.videoId).join(",")});
+    setLive(r.items.filter(v=>["live","upcoming"].includes(v.snippet.liveBroadcastContent)).map(v=>{ const t=v.snippet.thumbnails||{}, ls=v.liveStreamingDetails||{}; return {
+      id:v.id,title:v.snippet.title,short:v.snippet.title,date:v.snippet.publishedAt,spk:"",cat:"Ao vivo",dur:0,
+      thumb:(t.high||{}).url||"",big:(t.maxres||t.standard||t.high||{}).url||"",desc:(v.snippet.description||"").slice(0,1200),
+      live:v.snippet.liveBroadcastContent,start:ls.actualStartTime||ls.scheduledStartTime||""}; }));
+  }catch(e){}
+}
+function setLive(l){ LIVE=l; l.forEach(v=>V[v.id]=v); renderLive(); }
+function renderLive(){
+  const el=$("live");
+  const now=LIVE.find(v=>v.live==="live");
+  const soon=LIVE.filter(v=>v.live==="upcoming"&&v.start&&new Date(v.start)-Date.now()<864e5).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  const v=now||soon;
+  if(!v){ el.hidden=true; el.innerHTML=""; return; }
+  const when=new Date(v.start).toLocaleString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  el.className="live"+(now?"":" soon");
+  el.innerHTML=`<div class="t">${now?`<span class="dot"></span><b>AO VIVO AGORA</b> · `:`<b>Próxima transmissão</b> · ${esc(when)} · `}${esc(v.title)}</div><button class="btn" data-id="${v.id}" data-t="${esc(v.title)}">${now?"Assistir ao vivo":"Ver transmissão"}</button>`;
+  el.hidden=false;
+}
+if(CONFIG.LIVE_CHECK_MINUTES>0){
+  setInterval(()=>{ if(document.visibilityState==="visible") checkLive(); },CONFIG.LIVE_CHECK_MINUTES*60000);
 }
 
 function demo(){
@@ -281,7 +355,8 @@ function parseSpeakers(){
 function finalize(){
   const hw=CONFIG.HIDE_TITLE_WORDS.map(norm).filter(Boolean);
   ALL = ALL.filter(v=>!CONFIG.HIDE_VIDEO_IDS.includes(v.id)&&!hw.some(w=>norm(v.title).includes(w)));
-  ALL.forEach(v=>V[v.id]=v);
+  ALL = ALL.filter(v=>v.live!=="live"&&v.live!=="upcoming");
+  V = {}; ALL.forEach(v=>V[v.id]=v); LIVE.forEach(v=>V[v.id]=v);
   parseSpeakers();
   const plOf={}; PL.forEach(p=>p.ids.forEach(i=>(plOf[i]=plOf[i]||[]).push(p.title)));
   ALL.forEach(v=>v.cat=categorize(v,plOf[v.id]||[]));
@@ -298,10 +373,12 @@ function finalize(){
   $("chips").innerHTML=[["Todos",""],["Minha lista","__list"],...CATS.map(c=>[c,"c:"+c])].map(chip).join("")
     +(PL.length?'<button class="chip" aria-pressed="false" data-toggle="1">Séries ▾</button>':"");
   $("chips2").innerHTML=PL.map(p=>chip([p.title,"p:"+p.title])).join("");
-  render();
-  const hm=/^#v=([\w-]{11})$/.exec(location.hash);
-  if(hm&&V[hm[1]]) play(hm[1],V[hm[1]].title);
-  else if(tvMode){ const f=$("hPlay")||document.querySelector(".play"); if(f) f.focus({preventScroll:true}); }
+  render(); renderLive();
+  if(!booted){ booted=true;
+    const hm=/^#v=([\w-]{11})$/.exec(location.hash);
+    if(hm&&V[hm[1]]) play(hm[1],V[hm[1]].title);
+    else if(tvMode){ const f=$("hPlay")||document.querySelector(".play"); if(f) f.focus({preventScroll:true}); }
+  }
 }
 
 /* ===== Cards ===== */
