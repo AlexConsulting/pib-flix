@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PIBFlix — vídeos da Primeira Igreja Batista de Mauá
-  Desenvolvido por Alex Silva - 2026 | V. 1.5.0
+  Desenvolvido por Alex Silva - 2026 | V. 1.5.1
 -->
 <html lang="pt-BR">
 <head>
@@ -164,7 +164,7 @@ html.tv .hero{min-height:46vh}
 <div class="chips" id="chips2" hidden aria-label="Séries e playlists"></div>
 <div id="hero"></div>
 <main id="main"><div class="skel" aria-busy="true" aria-label="Carregando vídeos"><i></i><i></i><i></i><i></i><i></i><i></i></div></main>
-<footer>Desenvolvido por Alex Silva - 2026 | V. 1.5.0<br><button class="more tvb" id="tvbtn"></button></footer>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 1.5.1<br><button class="more tvb" id="tvbtn"></button></footer>
 
 <div id="player" role="dialog" aria-modal="true" aria-label="Reprodutor">
   <div class="box">
@@ -191,7 +191,7 @@ html.tv .hero{min-height:46vh}
 <script>
 /* ===== Configuração ===== */
 const CONFIG = {
-  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",   // cole aqui a chave da YouTube Data API v3
+  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",  // cole aqui a chave da YouTube Data API v3
   CHANNEL_ID: "UC0-ZVt4I_S22nmo3_Q9iW5Q",    // @pibdemauasp
   MAX_VIDEOS: 300,
   HIDE_SHORTS: true,                         // esconde vídeos de até 60 segundos
@@ -468,9 +468,11 @@ let curPL="", nextTimer=null;
 const byDate = (a,b) => V[a].date.localeCompare(V[b].date);
 function seriesOf(id){ return PL.find(x=>x.title===curPL&&x.ids.includes(id)) || PL.find(x=>x.ids.includes(id)); }
 function nextOf(v){
-  const p=seriesOf(v.id); if(!p) return null;
-  const s=[...p.ids].sort(byDate), i=s.indexOf(v.id);
-  return V[s[i+1]] || null;
+  const p=seriesOf(v.id);
+  if(p){ const s=[...p.ids].sort(byDate), i=s.indexOf(v.id); if(V[s[i+1]]) return V[s[i+1]]; }
+  /* sem próximo episódio na série: sugere o mais recente do mesmo pregador ou categoria */
+  const rest=[...ALL].filter(x=>x.id!==v.id).sort((a,b)=>b.date.localeCompare(a.date));
+  return (v.spk&&rest.find(x=>x.spk===v.spk)) || rest.find(x=>x.cat===v.cat) || rest[0] || null;
 }
 function related(v){
   const out=[], add=id=>{ if(id&&id!==v.id&&V[id]&&!out.includes(id)) out.push(id); };
