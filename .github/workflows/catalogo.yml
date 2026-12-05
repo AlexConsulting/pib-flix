@@ -20,6 +20,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Diagnóstico
+        run: |
+          echo "Node: $(node --version)"
+          echo "--- arquivos na raiz ---"
+          ls -la
+          echo "--- pasta scripts ---"
+          ls -la scripts
+          echo "Segredo presente: ${{ secrets.YT_API_KEY != '' }}"
       - name: Gerar catalog.json
         run: node scripts/gerar-catalogo.mjs
         env:
