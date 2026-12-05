@@ -5,6 +5,11 @@
 window.PIB_CONFIG = {
   // Chave da YouTube Data API v3 (restrita ao domínio do site)
   API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",
+  
+  // true = qualquer pessoa vê a página, os filtros e a busca, mas para ASSISTIR precisa entrar com Google.
+  // false = todos assistem sem login (o login serve só para sincronizar favoritos e progresso).
+  // Só vale se o FIREBASE abaixo estiver preenchido.
+  REQUIRE_LOGIN: true,
 
   // E-mails que enxergam o link do Painel de curadoria
   ADMINS: ["alelims@gmail.com"],

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PIBFlix — vídeos da Primeira Igreja Batista de Mauá
-  Desenvolvido por Alex Silva - 2026 | V. 2.0.0
+  Desenvolvido por Alex Silva - 2026 | V. 2.1.0
 -->
 <html lang="pt-BR">
 <head>
@@ -121,6 +121,13 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 .err .acts{justify-content:center}
 .err details{margin-top:22px;color:var(--mute);font-size:.8em}
 a.btn{display:inline-block;text-decoration:none}
+.gate{position:fixed;inset:0;z-index:15;background:rgba(3,8,20,.88);display:flex;align-items:center;justify-content:center;padding:var(--pad)}
+.gate[hidden]{display:none}
+.gbox{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,4vw,34px);width:min(100%,460px)}
+.gbox h2{padding:0;font-size:1.5em;margin-bottom:8px}
+.gbox p{color:var(--mute);margin-bottom:10px}
+.gbox ul{margin:0 0 18px 1.1em;color:var(--ink);line-height:1.6}
+.gbox .gs{margin:12px 0 0;font-size:.85em;min-height:1.2em}
 .stage{position:relative}
 .nextbox{position:absolute;right:16px;bottom:16px;max-width:min(380px,90%);background:rgba(10,26,36,.95);border:1px solid var(--line);border-radius:var(--radius);padding:14px;z-index:3}
 .nextbox p{color:var(--mute);font-size:.85em}
@@ -185,7 +192,7 @@ html.tv .hero{min-height:46vh}
 </div>
 <div id="hero"></div>
 <main id="main"><div class="skel" aria-busy="true" aria-label="Carregando vídeos"><i></i><i></i><i></i><i></i><i></i><i></i></div></main>
-<footer>Desenvolvido por Alex Silva - 2026 | V. 2.0.0<br><button class="more tvb" id="tvbtn"></button></footer>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 2.1.0<br><button class="more tvb" id="tvbtn"></button></footer>
 
 <div id="player" role="dialog" aria-modal="true" aria-label="Reprodutor">
   <div class="box">
@@ -207,6 +214,15 @@ html.tv .hero{min-height:46vh}
     </div>
   </div>
 </div>
+<div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gt">
+  <div class="gbox">
+    <h2 id="gt">Entre para assistir</h2>
+    <p>Faça login com sua conta Google. É rápido, gratuito e você ganha:</p>
+    <ul><li>Continuar de onde parou, em qualquer aparelho</li><li>Sua lista de favoritos sempre com você</li></ul>
+    <div class="acts"><button class="btn" id="gin">Entrar com Google</button><button class="btn ghost" id="gx">Agora não</button></div>
+    <p class="gs" id="gstat" role="status"></p>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js"></script>
@@ -221,6 +237,7 @@ const CONFIG = {
   CATALOG_MAX_AGE_HOURS: 72,                 // se o catálogo for mais velho que isso e houver API_KEY, consulta a API
   ADMINS: [],                                // e-mails que veem o link do painel (a segurança real está nas regras do Firestore)
   ADMIN_URL: "admin.html",
+  REQUIRE_LOGIN: false,                      // true = a página é aberta, mas para assistir é preciso entrar com Google (definido em config.js)
   FIREBASE: {},                              // configuração do Firebase (login e curadoria) — preencher em config.js
   PINNED_IDS: [],                            // IDs de vídeos para a fileira "Em destaque" (no alto da tela inicial)
   HIDE_SHORTS: true,                         // esconde vídeos de até 60 segundos
@@ -376,7 +393,10 @@ function renderNotice(){
 }
 
 /* ===== Conta e sincronização (Firebase: login Google + Firestore) ===== */
-let FB=null, USER=null, pushT=null, lastPush=0;
+let FB=null, USER=null, pushT=null, lastPush=0, authReady=false, PENDING=null;
+const gateOn = () => !!CONFIG.REQUIRE_LOGIN && fbOn();
+function showGate(id,title){ PENDING={id,title}; $("gstat").textContent=""; $("gate").hidden=false; $("gin").focus(); }
+function hideGate(){ $("gate").hidden=true; }
 const loadScript = src => new Promise((ok,no)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
 async function loadFirebase(){
   if(FB) return FB;
@@ -393,9 +413,13 @@ function renderAcc(){
   b.hidden=false; b.classList.toggle("on",!!USER);
   b.textContent=USER?((USER.displayName||USER.email||"Conta").split(" ")[0]):"Entrar";
 }
-function onAuth(u){ USER=u; renderAcc(); store.set("pib_auth",u?1:0); if(u) pull(); }
+function onAuth(u){
+  USER=u; authReady=true; renderAcc(); store.set("pib_auth",u?1:0);
+  if(u){ pull(); hideGate(); if(PENDING){ const p=PENDING; PENDING=null; play(p.id,p.title); } }
+  else if(PENDING&&gateOn()) showGate(PENDING.id,PENDING.title);
+}
 async function signIn(){
-  if(!FB){ toast("Preparando o login… toque de novo em instantes"); loadFirebase().catch(()=>toast("Não foi possível carregar o login")); return; }
+  if(!FB){ const m="Preparando o login… toque de novo em instantes"; $("gstat").textContent=m; toast(m); loadFirebase().catch(()=>toast("Não foi possível carregar o login")); return; }
   try{ const p=new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"}); await FB.auth.signInWithPopup(p); }
   catch(e){ if(e&&e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request") toast("Não foi possível entrar. Tente novamente."); }
 }
@@ -641,6 +665,10 @@ function showNext(nx){
   nextTimer=setInterval(()=>{ n--; const c=$("ncount"); if(c) c.textContent=n; if(n<=0){ clearInterval(nextTimer); play(nx.id,nx.title); } },1000);
 }
 async function play(id,title){
+  if(gateOn()&&!USER){
+    if(!authReady&&store.get("pib_auth",0)){ PENDING={id,title}; return; }   // aguardando o Firebase confirmar a sessão
+    showGate(id,title); return;
+  }
   const v=V[id], wasOpen=$("player").classList.contains("open");
   if(!wasOpen) lastFocus=document.activeElement;
   clearInterval(nextTimer); $("nextbox").hidden=true;
@@ -690,6 +718,8 @@ async function share(id){
 /* ===== Eventos ===== */
 document.addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]"); if(tg){ const c2=$("chips2"); c2.hidden=!c2.hidden; tg.setAttribute("aria-pressed",!c2.hidden); return; }
+  if(e.target.closest("#gin")){ signIn(); return; }
+  if(e.target.closest("#gx")){ PENDING=null; hideGate(); return; }
   if(e.target.closest("#acc")){ if(!USER) signIn(); else toggleAccMenu(); return; }
   const am=e.target.closest("[data-acc]"); if(am){ accAction(am.dataset.acc); return; }
   if(!e.target.closest(".accw")) $("accm").hidden=true;
@@ -732,12 +762,14 @@ $("close").onclick=stop;
 /* Teclado e controle remoto: setas navegam, "voltar" fecha o player */
 document.addEventListener("keydown",e=>{
   const open=$("player").classList.contains("open"), tag=document.activeElement.tagName;
+  if(e.key==="Escape"&&!$("gate").hidden){ PENDING=null; hideGate(); return; }
   if(e.key==="Escape"&&!$("sug").hidden) $("sug").hidden=true;
   const back=["Escape","BrowserBack","GoBack","XF86Back"].includes(e.key)||[4,10009,461].includes(e.keyCode)||(e.key==="Backspace"&&!["INPUT","SELECT"].includes(tag));
   if(back){ if(open){ e.preventDefault(); stop(); } return; }
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!dir||["INPUT","SELECT"].includes(tag)) return;
-  const scope=open?$("player"):document;
+  const gOpen=!$("gate").hidden;
+  const scope=gOpen?$("gate"):open?$("player"):document;
   const els=[...scope.querySelectorAll(".play,.fav,.chip,.more,.btn,.acc,.dots button,input,select")].filter(x=>x.offsetParent&&!x.closest("[hidden]"));
   const cur=document.activeElement; if(!els.includes(cur)){ if(els[0]){ e.preventDefault(); els[0].focus(); } return; }
   const a=cur.getBoundingClientRect(); let best=null,bs=1e9;
@@ -750,7 +782,7 @@ document.addEventListener("keydown",e=>{
 });
 
 renderAcc(); renderNotice(); loadCuradoria();
-if(fbOn()) setTimeout(()=>loadFirebase().catch(()=>{}),store.get("pib_auth",0)?0:1500);
+if(fbOn()) setTimeout(()=>loadFirebase().catch(()=>{}),(store.get("pib_auth",0)||gateOn())?0:1500);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") push(true); });
 load();
 </script>
