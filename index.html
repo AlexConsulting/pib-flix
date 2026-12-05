@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PIBFlix — vídeos da Primeira Igreja Batista de Mauá
-  Desenvolvido por Alex Silva - 2026 | V. 1.0.0
+  Desenvolvido por Alex Silva - 2026 | V. 1.1.0
 -->
 <html lang="pt-BR">
 <head>
@@ -36,7 +36,7 @@ input{min-width:180px;flex:1;max-width:320px}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .hero{position:relative;margin:0 var(--pad);border-radius:var(--radius);overflow:hidden;min-height:clamp(220px,42vw,520px);display:flex;align-items:flex-end;background:var(--card) center/cover}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 8%,rgba(10,26,36,.2) 70%)}
-.hero div{position:relative;z-index:1;padding:clamp(16px,3vw,40px);max-width:760px}
+.hero .txt{position:relative;z-index:1;padding:clamp(16px,3vw,40px);max-width:760px}
 .hero h1{font-size:clamp(1.4em,3.2vw,2.8em);line-height:1.1;margin-bottom:12px}
 .hero p{color:var(--mute);margin-bottom:16px}
 .btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:var(--radius);padding:10px 26px;font-weight:800;cursor:pointer}
@@ -47,7 +47,7 @@ section h2{padding:0 var(--pad);margin-bottom:10px;font-size:1.25em}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px;padding:6px var(--pad)}
 .row .card{flex:0 0 clamp(220px,24vw,340px);scroll-snap-align:start}
 .card{background:var(--card);border:0;border-radius:var(--radius);overflow:hidden;text-align:left;cursor:pointer;transition:transform .15s}
-.card:hover,.card:focus-visible{transform:scale(1.04)}
+.card:hover,.card:focus-within{transform:scale(1.04);z-index:2}
 .thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#1d4a63,#0f2a38) center/cover;position:relative}
 .thumb small{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);border-radius:4px;padding:1px 6px;font-size:.75em}
 .card h3{font-size:.95em;font-weight:600;padding:10px 12px 2px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -57,10 +57,21 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 #player{position:fixed;inset:0;z-index:10;background:rgba(3,8,20,.92);display:none;align-items:center;justify-content:center;padding:var(--pad)}
 #player.open{display:flex}
 #player .box{width:min(100%,1100px)}
-#player .frame{aspect-ratio:16/9;background:#000;border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+#player .frame{aspect-ratio:16/9;background:#000;border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+#player .frame p{padding:20px}
 #player iframe{width:100%;height:100%;border:0}
 #player h2{margin:14px 0 8px;font-size:1.2em}
 #player .close{float:right;margin-top:14px}
+.card{position:relative}
+.card .play{display:block;width:100%;background:none;border:0;text-align:left;cursor:pointer;padding:0;color:inherit}
+.fav{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(10,26,36,.75);font-size:1.1em;line-height:1;cursor:pointer}
+.fav[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bar{position:absolute;left:0;bottom:0;height:4px;background:var(--accent)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn.ghost{background:rgba(255,255,255,.16);color:var(--ink)}
+.dots{position:absolute;right:20px;bottom:16px;z-index:2;display:flex;gap:8px}
+.dots button{width:10px;height:10px;border-radius:5px;border:0;background:rgba(255,255,255,.4);padding:0;cursor:pointer;transition:width .2s}
+.dots button[aria-current=true]{background:var(--accent);width:24px}
 @media (max-width:700px){
   header{position:static;flex-direction:column;align-items:stretch;gap:10px;padding:10px 16px}
   .filters{display:grid;grid-template-columns:1fr 1fr;justify-content:stretch}
@@ -94,7 +105,7 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 <div class="chips" id="chips" aria-label="Categorias"></div>
 <div id="hero"></div>
 <main id="main"><p class="msg">Carregando vídeos…</p></main>
-<footer>Desenvolvido por Alex Silva - 2026 | V. 1.0.0</footer>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 1.1.0</footer>
 
 <div id="player" role="dialog" aria-modal="true" aria-label="Reprodutor">
   <div class="box">
@@ -107,11 +118,15 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 <script>
 /* ===== Configuração ===== */
 const CONFIG = {
-  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",   // chave da YouTube Data API v3 (veja o passo a passo)
-  CHANNEL_ID: "UC0-ZVt4I_S22nmo3_Q9iW5Q",              // @pibdemauasp
+  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",    // cole aqui a chave da YouTube Data API v3
+  CHANNEL_ID: "UC0-ZVt4I_S22nmo3_Q9iW5Q",    // @pibdemauasp
   MAX_VIDEOS: 300,
-  HIDE_SHORTS: true,                                  // esconde vídeos de até 60 segundos
-  // Categorias por palavra no título (ajuste conforme o canal)
+  HIDE_SHORTS: true,                         // esconde vídeos de até 60 segundos
+  USE_PLAYLISTS: true,                       // usa as playlists do canal como categorias
+  MAX_PLAYLISTS: 15,
+  FEATURED_IDS: [],                          // IDs de vídeos fixos no destaque (vazio = últimos publicados)
+  HERO_COUNT: 5, HERO_SECONDS: 8,
+  // Plano B de categorias (palavras no título) quando não houver playlists
   CATEGORIES: {
     "Cultos": ["culto","domingo","ao vivo"],
     "Devocionais": ["devocional","devocionais"],
@@ -122,14 +137,21 @@ const CONFIG = {
   }
 };
 
-let ALL = [], cat = "";
+let ALL = [], V = {}, PL = [], cat = "";
 const $ = id => document.getElementById(id);
 const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store = {
+  get(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+let PROG = store.get("pib_prog",{}), FAV = store.get("pib_fav",[]);
 
 function secs(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||"")||[]; return (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0); }
 function fmt(s){ const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60; return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(r).padStart(2,"0"); }
-function category(t){ const n=norm(t); for(const [k,w] of Object.entries(CONFIG.CATEGORIES)) if(w.some(x=>n.includes(norm(x)))) return k; return "Outros"; }
+function category(t){ const n=norm(t); for(const [k,w] of Object.entries(CONFIG.CATEGORIES)) if(w.some(x=>norm(x).length&&n.includes(norm(x)))) return k; return "Outros"; }
+const dateFmt = d => new Date(d).toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"});
+const bg = u => u ? `background-image:url('${u}')` : "";
 
 async function api(path, params){
   const u = new URL("https://www.googleapis.com/youtube/v3/"+path);
@@ -150,60 +172,149 @@ async function load(){
       const ids = items.slice(i,i+50).map(x=>x.contentDetails.videoId).join(",");
       (await api("videos",{part:"contentDetails",id:ids})).items.forEach(v=>dur[v.id]=secs(v.contentDetails.duration));
     }
-    ALL = items.map(x=>({
+    ALL = items.map(x=>{ const t=x.snippet.thumbnails||{}; return {
       id:x.contentDetails.videoId, title:x.snippet.title, date:x.contentDetails.videoPublishedAt||x.snippet.publishedAt,
-      thumb:(x.snippet.thumbnails.high||x.snippet.thumbnails.medium||{}).url||"", dur:dur[x.contentDetails.videoId]||0,
-      cat:category(x.snippet.title), desc:x.snippet.description||""
-    })).filter(v=>v.title!=="Private video"&&v.title!=="Deleted video"&&!(CONFIG.HIDE_SHORTS&&v.dur>0&&v.dur<=60));
-    start();
+      thumb:(t.high||t.medium||{}).url||"", big:(t.maxres||t.standard||t.high||{}).url||"",
+      dur:dur[x.contentDetails.videoId]||0, cat:category(x.snippet.title)
+    };}).filter(v=>v.title!=="Private video"&&v.title!=="Deleted video"&&!(CONFIG.HIDE_SHORTS&&v.dur>0&&v.dur<=60));
+    if(CONFIG.USE_PLAYLISTS){
+      try{
+        const pl = await api("playlists",{part:"snippet",channelId:CONFIG.CHANNEL_ID,maxResults:50});
+        const res = await Promise.all(pl.items.slice(0,CONFIG.MAX_PLAYLISTS).map(async p=>{
+          try{ const it=await api("playlistItems",{part:"contentDetails",playlistId:p.id,maxResults:50});
+               return {title:p.snippet.title,ids:it.items.map(x=>x.contentDetails.videoId)}; }catch(e){ return null; }
+        }));
+        PL = res.filter(Boolean);
+      }catch(e){ PL = []; }
+    }
+    finalize();
   }catch(e){ $("main").innerHTML='<p class="msg">Não foi possível carregar os vídeos ('+esc(e.message)+'). Verifique a chave da API e as restrições de domínio.</p>'; }
 }
 
 function demo(){
   const t=["Culto de Domingo","Devocional da Semana","Estudo Bíblico","Louvor e Adoração","Encontro de Jovens","Conferência Especial"];
-  ALL = Array.from({length:24},(_,i)=>({id:"",title:t[i%6]+" — exemplo "+(i+1),date:new Date(2026,11-(i%12),20-i%9).toISOString(),thumb:"",dur:600+i*173,cat:category(t[i%6]),desc:"Modo demonstração: informe a API_KEY em CONFIG para carregar os vídeos reais do canal."}));
-  start();
+  ALL = Array.from({length:24},(_,i)=>({id:"demo"+i,title:t[i%6]+" — exemplo "+(i+1),date:new Date(2026,11-(i%12),20-i%9).toISOString(),thumb:"",big:"",dur:600+i*173,cat:category(t[i%6])}));
+  finalize();
 }
 
-function start(){
+function finalize(){
+  ALL.forEach(v=>V[v.id]=v);
+  PL = PL.map(p=>({title:p.title,ids:p.ids.filter(i=>V[i])})).filter(p=>p.ids.length);
+  if(!PL.length){ const g={}; ALL.forEach(v=>(g[v.cat]=g[v.cat]||[]).push(v.id)); PL=Object.entries(g).map(([title,ids])=>({title,ids})); }
   const years=[...new Set(ALL.map(v=>v.date.slice(0,4)))].sort().reverse();
   $("year").innerHTML='<option value="">Todos os anos</option>'+years.map(y=>`<option>${y}</option>`).join("");
-  const cats=[...new Set(ALL.map(v=>v.cat))];
-  $("chips").innerHTML=["Todos",...cats].map(c=>`<button class="chip" aria-pressed="${(c==="Todos"&&!cat)}" data-c="${c==="Todos"?"":c}">${c}</button>`).join("");
+  $("chips").innerHTML=[["Todos",""],["Minha lista","__list"],...PL.map(p=>[p.title,p.title])]
+    .map(([n,c])=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(n)}</button>`).join("");
   render();
 }
 
+/* ===== Cards ===== */
 function card(v){
-  const d=new Date(v.date).toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"});
-  return `<button class="card" data-id="${v.id}" data-t="${esc(v.title)}"><div class="thumb" style="${v.thumb?`background-image:url('${v.thumb}')`:""}">${v.dur?`<small>${fmt(v.dur)}</small>`:""}</div><h3>${esc(v.title)}</h3><span>${d}</span></button>`;
+  const p=PROG[v.id], pct=p&&p.d?Math.min(100,Math.round(p.t/p.d*100)):0, f=FAV.includes(v.id);
+  return `<div class="card"><button class="play" data-id="${v.id}" data-t="${esc(v.title)}"><div class="thumb" style="${bg(v.thumb)}">${v.dur?`<small>${fmt(v.dur)}</small>`:""}${pct?`<i class="bar" style="width:${pct}%"></i>`:""}</div><h3>${esc(v.title)}</h3><span>${dateFmt(v.date)}</span></button><button class="fav" data-fav="${v.id}" aria-pressed="${f}" aria-label="${f?"Remover da":"Adicionar à"} Minha lista">${f?"✓":"+"}</button></div>`;
 }
+const rowHtml = (title,arr) => arr.length ? `<section><h2>${esc(title)}</h2><div class="row">${arr.map(card).join("")}</div></section>` : "";
 
 function render(){
   const q=norm($("q").value), y=$("year").value, d=$("dur").value, o=$("sort").value;
-  let list=ALL.filter(v=>(!cat||v.cat===cat)&&(!y||v.date.startsWith(y))&&(!q||norm(v.title).includes(q))&&(!d||(d==="short"?v.dur<=1200:v.dur>1200)));
-  list.sort((a,b)=>o==="new"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
+  const base = cat==="__list" ? ALL.filter(v=>FAV.includes(v.id))
+             : cat ? ((PL.find(p=>p.title===cat)||{ids:[]}).ids.map(i=>V[i])) : ALL;
+  const list = base.filter(v=>(!y||v.date.startsWith(y))&&(!q||norm(v.title).includes(q))&&(!d||(d==="short"?v.dur<=1200:v.dur>1200)))
+    .sort((a,b)=>o==="new"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
   const filtering = q||y||d||cat||o==="old";
-  const h=ALL[0]&&!filtering?[...ALL].sort((a,b)=>b.date.localeCompare(a.date))[0]:null;
-  $("hero").innerHTML=h?`<div class="hero" style="${h.thumb?`background-image:url('${h.thumb}')`:""}"><div><h1>${esc(h.title)}</h1><p>Último vídeo publicado</p><button class="btn" data-id="${h.id}" data-t="${esc(h.title)}">Assistir</button></div></div>`:"";
-  if(!list.length){ $("main").innerHTML='<p class="msg">Nenhum vídeo encontrado. Limpe os filtros ou tente outra palavra.</p>'; return; }
+  renderHero(!filtering);
+  if(!list.length){ $("main").innerHTML='<p class="msg">'+(cat==="__list"?"Sua lista está vazia. Toque no + de um vídeo para adicioná-lo.":"Nenhum vídeo encontrado. Limpe os filtros ou tente outra palavra.")+'</p>'; return; }
   if(filtering){ $("main").innerHTML=`<section><h2>${list.length} vídeo${list.length>1?"s":""}</h2><div class="grid">${list.map(card).join("")}</div></section>`; return; }
-  const by={}; list.forEach(v=>(by[v.cat]=by[v.cat]||[]).push(v));
-  $("main").innerHTML=`<section><h2>Recentes</h2><div class="row">${list.slice(0,15).map(card).join("")}</div></section>`+
-    Object.entries(by).map(([c,a])=>`<section><h2>${c}</h2><div class="row">${a.slice(0,20).map(card).join("")}</div></section>`).join("");
+  const cont = Object.entries(PROG).filter(([id,p])=>V[id]&&p.t>10).sort((a,b)=>b[1].ts-a[1].ts).slice(0,15).map(([id])=>V[id]);
+  const recent = [...ALL].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
+  $("main").innerHTML = rowHtml("Continuar assistindo",cont) + rowHtml("Minha lista",FAV.map(i=>V[i]).filter(Boolean))
+    + rowHtml("Recentes",recent) + PL.map(p=>rowHtml(p.title,p.ids.slice(0,20).map(i=>V[i]))).join("");
 }
 
-/* ===== Player ===== */
-let lastFocus=null;
-function play(id,title){
-  lastFocus=document.activeElement;
-  $("ptitle").textContent=title;
-  $("frame").innerHTML=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(title)}"></iframe>`:"<p>Modo demonstração — informe a API_KEY para assistir aos vídeos reais.</p>";
-  $("player").classList.add("open"); $("close").focus();
+/* ===== Destaque rotativo ===== */
+let heroList=[], heroI=0, heroTimer, heroPaused=false;
+function renderHero(show){
+  clearInterval(heroTimer);
+  const el=$("hero");
+  if(!show||!ALL.length){ el.innerHTML=""; return; }
+  heroList = CONFIG.FEATURED_IDS.map(i=>V[i]).filter(Boolean);
+  if(!heroList.length) heroList=[...ALL].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,CONFIG.HERO_COUNT);
+  el.innerHTML=`<div class="hero" id="heroBox"><div class="txt"><h1 id="hT"></h1><p id="hP"></p><div class="acts"><button class="btn" id="hPlay"></button><button class="btn ghost" id="hFav"></button></div></div>${heroList.length>1?`<div class="dots">${heroList.map((_,i)=>`<button data-dot="${i}" aria-label="Destaque ${i+1}"></button>`).join("")}</div>`:""}</div>`;
+  setHero(0);
+  if(heroList.length>1 && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+    heroTimer=setInterval(()=>{ if(!heroPaused) setHero((heroI+1)%heroList.length); }, CONFIG.HERO_SECONDS*1000);
 }
-function stop(){ $("player").classList.remove("open"); $("frame").innerHTML=""; if(lastFocus) lastFocus.focus(); }
+function setHero(i){
+  heroI=i; const v=heroList[i]; if(!v) return;
+  $("heroBox").style.cssText=bg(v.big||v.thumb);
+  $("hT").textContent=v.title; $("hP").textContent=dateFmt(v.date);
+  const b=$("hPlay"); b.dataset.id=v.id; b.dataset.t=v.title; b.textContent=PROG[v.id]&&PROG[v.id].t>10?"Continuar":"Assistir";
+  const f=$("hFav"); f.dataset.fav=v.id; f.textContent=FAV.includes(v.id)?"✓ Na minha lista":"+ Minha lista";
+  document.querySelectorAll(".dots button").forEach((d,k)=>d.setAttribute("aria-current",k===i));
+}
+const hv=$("hero");
+["mouseenter","focusin"].forEach(t=>hv.addEventListener(t,()=>heroPaused=true));
+["mouseleave","focusout"].forEach(t=>hv.addEventListener(t,()=>heroPaused=false));
+
+/* ===== Minha lista ===== */
+function toggleFav(id){
+  FAV = FAV.includes(id) ? FAV.filter(x=>x!==id) : [id,...FAV];
+  store.set("pib_fav",FAV);
+  const on=FAV.includes(id);
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{
+    if(b.id==="hFav") b.textContent=on?"✓ Na minha lista":"+ Minha lista";
+    else{ b.textContent=on?"✓":"+"; b.setAttribute("aria-pressed",on); b.setAttribute("aria-label",(on?"Remover da":"Adicionar à")+" Minha lista"); }
+  });
+  if(cat==="__list") render();
+}
+
+/* ===== Player com retomada ===== */
+let lastFocus=null, yt=null, progTimer=null, cur=null, ytReady=null;
+function loadYT(){
+  if(ytReady) return ytReady;
+  ytReady=new Promise((res,rej)=>{
+    if(window.YT&&YT.Player) return res();
+    const s=document.createElement("script"); s.src="https://www.youtube.com/iframe_api"; s.onerror=rej;
+    window.onYouTubeIframeAPIReady=res; document.head.appendChild(s); setTimeout(rej,8000);
+  });
+  return ytReady;
+}
+function saveProg(){
+  if(!yt||!yt.getCurrentTime||!cur) return;
+  const t=yt.getCurrentTime(), d=yt.getDuration();
+  if(!(d>0)) return;
+  if(t>=d-20) delete PROG[cur]; else if(t>10) PROG[cur]={t:Math.floor(t),d:Math.floor(d),ts:Date.now()};
+  store.set("pib_prog",PROG);
+}
+async function play(id,title){
+  lastFocus=document.activeElement; cur=id;
+  $("ptitle").textContent=title; $("player").classList.add("open"); $("close").focus();
+  if(!/^[\w-]{11}$/.test(id)){ $("frame").innerHTML="<p>Modo demonstração — informe a API_KEY para assistir aos vídeos reais.</p>"; return; }
+  $("frame").innerHTML='<div id="yt"></div>';
+  const start=Math.floor((PROG[id]||{}).t||0);
+  try{
+    await loadYT();
+    yt=new YT.Player("yt",{width:"100%",height:"100%",videoId:id,host:"https://www.youtube-nocookie.com",
+      playerVars:{autoplay:1,rel:0,start,playsinline:1},
+      events:{onStateChange:e=>{ if(e.data===0){ delete PROG[cur]; store.set("pib_prog",PROG); } else if(e.data===2) saveProg(); }}});
+    progTimer=setInterval(saveProg,5000);
+  }catch(e){
+    $("frame").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&start=${start}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(title)}"></iframe>`;
+  }
+}
+function stop(){
+  saveProg(); clearInterval(progTimer);
+  try{ yt&&yt.destroy(); }catch(e){}
+  yt=null; cur=null;
+  $("player").classList.remove("open"); $("frame").innerHTML="";
+  if(lastFocus) lastFocus.focus();
+  render();
+}
 
 /* ===== Eventos ===== */
 document.addEventListener("click",e=>{
+  const f=e.target.closest("[data-fav]"); if(f) return toggleFav(f.dataset.fav);
+  const dt=e.target.closest("[data-dot]"); if(dt) return setHero(+dt.dataset.dot);
   const c=e.target.closest("[data-id]"); if(c) return play(c.dataset.id,c.dataset.t);
   const ch=e.target.closest(".chip"); if(ch){ cat=ch.dataset.c; document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===ch)); render(); }
 });
@@ -212,10 +323,11 @@ $("close").onclick=stop;
 
 /* Navegação por setas (controle remoto de TV / teclado) */
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"||e.key==="Backspace"&&e.target===document.body) return $("player").classList.contains("open")&&stop();
+  const open=$("player").classList.contains("open");
+  if(e.key==="Escape"||(e.key==="Backspace"&&e.target===document.body)) return open&&stop();
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(!dir||$("player").classList.contains("open")||["INPUT","SELECT"].includes(document.activeElement.tagName)) return;
-  const els=[...document.querySelectorAll(".card,.chip,.btn,input,select")].filter(x=>x.offsetParent);
+  if(!dir||open||["INPUT","SELECT"].includes(document.activeElement.tagName)) return;
+  const els=[...document.querySelectorAll(".play,.fav,.chip,.btn,.dots button,input,select")].filter(x=>x.offsetParent);
   const cur=document.activeElement; if(!els.includes(cur)) return els[0]&&els[0].focus();
   const a=cur.getBoundingClientRect(); let best=null,bs=1e9;
   els.forEach(x=>{ if(x===cur) return; const b=x.getBoundingClientRect();
