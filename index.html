@@ -46,7 +46,13 @@ input{min-width:180px;flex:1;max-width:320px}
 main{flex:1;padding:24px 0}
 section{margin-bottom:28px}
 section h2{padding:0 var(--pad);margin-bottom:10px;font-size:1.25em}
-.row{display:flex;gap:14px;overflow-x:auto;padding:6px var(--pad) 10px;scroll-padding-left:var(--pad);scroll-snap-type:x proximity;scrollbar-width:thin}
+.row{display:flex;gap:14px;overflow-x:auto;padding:16px var(--pad) 18px;scroll-padding-left:var(--pad);scroll-snap-type:x proximity;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.rw{position:relative}
+.nav{display:none;position:absolute;top:0;bottom:0;width:56px;z-index:3;border:0;color:var(--ink);font-size:2.2em;cursor:pointer;align-items:center;justify-content:center}
+.nav.l{left:0;background:linear-gradient(90deg,var(--bg) 20%,transparent)}
+.nav.r{right:0;background:linear-gradient(270deg,var(--bg) 20%,transparent)}
+@media (hover:hover){.rw:hover .nav{display:flex}.rw[data-s="1"] .nav.l,.rw[data-e="1"] .nav.r{display:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px;padding:6px var(--pad)}
 .row .card{flex:0 0 clamp(220px,24vw,340px);scroll-snap-align:start}
 .card{background:var(--card);border:0;border-radius:var(--radius);overflow:hidden;text-align:left;cursor:pointer;transition:transform .15s}
@@ -121,7 +127,7 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 <script>
 /* ===== Configuração ===== */
 const CONFIG = {
-  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",   // cole aqui a chave da YouTube Data API v3
+  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",     // cole aqui a chave da YouTube Data API v3
   CHANNEL_ID: "UC0-ZVt4I_S22nmo3_Q9iW5Q",    // @pibdemauasp
   MAX_VIDEOS: 300,
   HIDE_SHORTS: true,                         // esconde vídeos de até 60 segundos
@@ -216,7 +222,9 @@ function card(v){
   const p=PROG[v.id], pct=p&&p.d?Math.min(100,Math.round(p.t/p.d*100)):0, f=FAV.includes(v.id);
   return `<div class="card"><button class="play" data-id="${v.id}" data-t="${esc(v.title)}"><div class="thumb" style="${bg(v.thumb)}">${v.dur?`<small>${fmt(v.dur)}</small>`:""}${pct?`<i class="bar" style="width:${pct}%"></i>`:""}</div><h3>${esc(v.title)}</h3><span>${dateFmt(v.date)}</span></button><button class="fav" data-fav="${v.id}" aria-pressed="${f}" aria-label="${f?"Remover da":"Adicionar à"} Minha lista">${f?"✓":"+"}</button></div>`;
 }
-const rowHtml = (title,arr) => arr.length ? `<section><h2>${esc(title)}</h2><div class="row">${arr.map(card).join("")}</div></section>` : "";
+const rowHtml = (title,arr) => arr.length ? `<section><h2>${esc(title)}</h2><div class="rw" data-s="1"><button class="nav l" tabindex="-1" aria-label="Anterior" data-nav="-1">‹</button><div class="row">${arr.map(card).join("")}</div><button class="nav r" tabindex="-1" aria-label="Próximos" data-nav="1">›</button></div></section>` : "";
+function navState(rw){ const r=rw.querySelector(".row"); rw.dataset.s=r.scrollLeft<8?"1":"0"; rw.dataset.e=r.scrollLeft+r.clientWidth>=r.scrollWidth-8?"1":"0"; }
+document.addEventListener("scroll",e=>{ if(e.target.classList&&e.target.classList.contains("row")) navState(e.target.parentNode); },true);
 
 function render(){
   const q=norm($("q").value), y=$("year").value, d=$("dur").value, o=$("sort").value;
@@ -232,6 +240,7 @@ function render(){
   const recent = [...ALL].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
   $("main").innerHTML = rowHtml("Continuar assistindo",cont) + rowHtml("Minha lista",FAV.map(i=>V[i]).filter(Boolean))
     + rowHtml("Recentes",recent) + PL.map(p=>rowHtml(p.title,p.ids.slice(0,20).map(i=>V[i]))).join("");
+  document.querySelectorAll(".rw").forEach(navState);
 }
 
 /* ===== Destaque rotativo ===== */
@@ -316,6 +325,7 @@ function stop(){
 
 /* ===== Eventos ===== */
 document.addEventListener("click",e=>{
+  const nv=e.target.closest("[data-nav]"); if(nv){ const row=nv.parentNode.querySelector(".row"); return row.scrollBy({left:+nv.dataset.nav*row.clientWidth*0.85,behavior:"smooth"}); }
   const f=e.target.closest("[data-fav]"); if(f) return toggleFav(f.dataset.fav);
   const dt=e.target.closest("[data-dot]"); if(dt) return setHero(+dt.dataset.dot);
   const c=e.target.closest("[data-id]"); if(c) return play(c.dataset.id,c.dataset.t);
