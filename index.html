@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PIBFlix — vídeos da Primeira Igreja Batista de Mauá
-  Desenvolvido por Alex Silva - 2026 | V. 1.1.0
+  Desenvolvido por Alex Silva - 2026 | V. 1.3.0
 -->
 <html lang="pt-BR">
 <head>
@@ -35,6 +35,7 @@ header{position:sticky;top:0;z-index:5;display:flex;gap:16px;align-items:center;
 input,select{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:8px 16px}
 input{min-width:180px;flex:1;max-width:320px}
 .chips{display:flex;gap:8px;padding:4px var(--pad) 12px;overflow-x:auto;scrollbar-width:none}
+.chips[hidden]{display:none}
 .chip{white-space:nowrap;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:6px 16px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .hero{position:relative;margin:0 var(--pad);border-radius:var(--radius);overflow:hidden;min-height:clamp(220px,42vw,520px);display:flex;align-items:flex-end;background:var(--card) center/cover}
@@ -60,7 +61,8 @@ section h2{padding:0 var(--pad);margin-bottom:10px;font-size:1.25em}
 .thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#1d4a63,#0f2a38) center/cover;position:relative}
 .thumb small{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);border-radius:4px;padding:1px 6px;font-size:.75em}
 .card h3{font-size:.95em;font-weight:600;padding:10px 12px 2px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card span{display:block;padding:0 12px 10px;color:var(--mute);font-size:.8em}
+.card span{display:block;padding:0 12px 10px;color:var(--mute);font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{background:none;border:0;color:var(--accent);font-size:.65em;font-weight:600;cursor:pointer;margin-left:12px}
 .msg{padding:40px var(--pad);color:var(--mute)}
 footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85em;border-top:1px solid var(--line)}
 #player{position:fixed;inset:0;z-index:10;background:rgba(3,8,20,.92);display:none;align-items:center;justify-content:center;padding:var(--pad)}
@@ -84,7 +86,6 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 @media (max-width:700px){
   header{position:static;flex-direction:column;align-items:stretch;gap:10px;padding:10px 16px}
   .filters{display:grid;grid-template-columns:1fr 1fr;justify-content:stretch}
-  .filters #sort{grid-column:1/-1}
   .filters input{grid-column:1/-1;max-width:none;min-width:0}
   select,input{font-size:15px;padding:10px 14px;min-width:0;width:100%;text-overflow:ellipsis}
   .hero{min-height:200px}
@@ -100,6 +101,7 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
   <div class="filters" role="search">
     <input id="q" type="search" placeholder="Buscar vídeos" aria-label="Buscar vídeos">
     <select id="year" aria-label="Ano"><option value="">Todos os anos</option></select>
+    <select id="spk" aria-label="Pregador"><option value="">Todos os pregadores</option></select>
     <select id="dur" aria-label="Duração">
       <option value="">Qualquer duração</option>
       <option value="short">Até 20 min</option>
@@ -112,9 +114,10 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
   </div>
 </header>
 <div class="chips" id="chips" aria-label="Categorias"></div>
+<div class="chips" id="chips2" hidden aria-label="Séries e playlists"></div>
 <div id="hero"></div>
 <main id="main"><p class="msg">Carregando vídeos…</p></main>
-<footer>Desenvolvido por Alex Silva - 2026 | V. 1.1.0</footer>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 1.3.0</footer>
 
 <div id="player" role="dialog" aria-modal="true" aria-label="Reprodutor">
   <div class="box">
@@ -127,17 +130,26 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 <script>
 /* ===== Configuração ===== */
 const CONFIG = {
-  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",     // cole aqui a chave da YouTube Data API v3
+  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",  // cole aqui a chave da YouTube Data API v3
   CHANNEL_ID: "UC0-ZVt4I_S22nmo3_Q9iW5Q",    // @pibdemauasp
   MAX_VIDEOS: 300,
   HIDE_SHORTS: true,                         // esconde vídeos de até 60 segundos
   USE_PLAYLISTS: true,                       // usa as playlists do canal como categorias
   MAX_PLAYLISTS: 15,
+  // Conteúdo a esconder do catálogo
+  HIDE_VIDEO_IDS: [],                        // ex.: ["abc123XYZ_-"]
+  HIDE_TITLE_WORDS: [],                      // ex.: ["ensaio","teste"] (qualquer parte do título)
+  HIDE_PLAYLISTS: [],                        // títulos de playlists a não exibir
+  // Organização das fileiras
+  PLAYLIST_ORDER: [],                        // títulos (ou parte) na ordem desejada; o resto vem depois
+  MIN_PLAYLIST_VIDEOS: 3,                    // esconde playlists com menos vídeos que isso
+  MAX_HOME_ROWS: 4,                          // máximo de fileiras de séries (playlists) na tela inicial
   FEATURED_IDS: [],                          // IDs de vídeos fixos no destaque (vazio = últimos publicados)
   HERO_COUNT: 5, HERO_SECONDS: 8,
   // Plano B de categorias (palavras no título) quando não houver playlists
   CATEGORIES: {
-    "Cultos": ["culto","domingo","ao vivo"],
+    "Cultos": ["culto","ao vivo","celebração"],
+    "Pregações": ["pregação","pregações","mensagem","série"],
     "Devocionais": ["devocional","devocionais"],
     "Estudos": ["estudo","ebd","escola bíblica"],
     "Música": ["louvor","música","musica","coral","cantata"],
@@ -146,7 +158,7 @@ const CONFIG = {
   }
 };
 
-let ALL = [], V = {}, PL = [], cat = "";
+let ALL = [], V = {}, PL = [], CATS = [], cat = "";
 const $ = id => document.getElementById(id);
 const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -202,44 +214,78 @@ async function load(){
 
 function demo(){
   const t=["Culto de Domingo","Devocional da Semana","Estudo Bíblico","Louvor e Adoração","Encontro de Jovens","Conferência Especial"];
-  ALL = Array.from({length:24},(_,i)=>({id:"demo"+i,title:t[i%6]+" — exemplo "+(i+1),date:new Date(2026,11-(i%12),20-i%9).toISOString(),thumb:"",big:"",dur:600+i*173,cat:category(t[i%6])}));
+  ALL = Array.from({length:24},(_,i)=>({id:"demo"+i,title:t[i%6]+" — exemplo "+(i+1)+(i%2?" - Pr. Emanuel Uchoa":" - Pr. Nilber Joaquim"),date:new Date(2026,11-(i%12),20-i%9).toISOString(),thumb:"",big:"",dur:600+i*173,cat:category(t[i%6])}));
   finalize();
 }
 
+const SPK_RE=/^(.*\S)\s*[-–—]\s*((?:Pra|Pr|Pastora|Pastor|Rev|Miss|Ev|Dra|Dr|Dc)\.?)\s+([^-–—|]+?)\s*$/i;
+function categorize(v,pls){
+  const n=norm(v.title+" "+pls.join(" "));
+  for(const [k,w] of Object.entries(CONFIG.CATEGORIES)) if(w.some(x=>norm(x)&&n.includes(norm(x)))) return k;
+  return v.spk?"Pregações":"Outros";
+}
+const hasAccent = t => /[^\x00-\x7f]/.test(t);
+let SPEAKERS=[];
+function parseSpeakers(){
+  const canon={}, count={};
+  ALL.forEach(v=>{
+    const m=SPK_RE.exec(v.title);
+    if(m){ v.short=m[1].trim(); const p=m[2].replace(/\.$/,""); v._k=norm(m[3]); v._f=p[0].toUpperCase()+p.slice(1).toLowerCase()+". "+m[3].trim();
+      count[v._k]=(count[v._k]||0)+1;
+      if(!canon[v._k]||(hasAccent(v._f)&&!hasAccent(canon[v._k]))) canon[v._k]=v._f; }
+    else{ v.short=v.title; v.spk=""; }
+  });
+  ALL.forEach(v=>{ if(v._k) v.spk=canon[v._k]; });
+  SPEAKERS=Object.keys(count).sort((a,b)=>count[b]-count[a]).map(k=>canon[k]);
+}
 function finalize(){
+  const hw=CONFIG.HIDE_TITLE_WORDS.map(norm).filter(Boolean);
+  ALL = ALL.filter(v=>!CONFIG.HIDE_VIDEO_IDS.includes(v.id)&&!hw.some(w=>norm(v.title).includes(w)));
   ALL.forEach(v=>V[v.id]=v);
-  PL = PL.map(p=>({title:p.title,ids:p.ids.filter(i=>V[i])})).filter(p=>p.ids.length);
-  if(!PL.length){ const g={}; ALL.forEach(v=>(g[v.cat]=g[v.cat]||[]).push(v.id)); PL=Object.entries(g).map(([title,ids])=>({title,ids})); }
+  parseSpeakers();
+  const plOf={}; PL.forEach(p=>p.ids.forEach(i=>(plOf[i]=plOf[i]||[]).push(p.title)));
+  ALL.forEach(v=>v.cat=categorize(v,plOf[v.id]||[]));
+  CATS=[...new Set([...Object.keys(CONFIG.CATEGORIES),"Pregações","Outros"])].filter(c=>ALL.some(v=>v.cat===c));
+  const hp=CONFIG.HIDE_PLAYLISTS.map(norm);
+  PL = PL.map(p=>({title:p.title,ids:p.ids.filter(i=>V[i])}))
+    .filter(p=>p.ids.length>=CONFIG.MIN_PLAYLIST_VIDEOS&&!hp.includes(norm(p.title)));
+  const ord=t=>{ const k=CONFIG.PLAYLIST_ORDER.findIndex(x=>norm(t).includes(norm(x))); return k<0?999:k; };
+  PL = PL.map((p,i)=>({p,i})).sort((a,b)=>ord(a.p.title)-ord(b.p.title)||a.i-b.i).map(x=>x.p);
   const years=[...new Set(ALL.map(v=>v.date.slice(0,4)))].sort().reverse();
   $("year").innerHTML='<option value="">Todos os anos</option>'+years.map(y=>`<option>${y}</option>`).join("");
-  $("chips").innerHTML=[["Todos",""],["Minha lista","__list"],...PL.map(p=>[p.title,p.title])]
-    .map(([n,c])=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(n)}</button>`).join("");
+  $("spk").innerHTML='<option value="">Todos os pregadores</option>'+SPEAKERS.map(n=>`<option>${esc(n)}</option>`).join("");
+  const chip=([n,c])=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(n)}</button>`;
+  $("chips").innerHTML=[["Todos",""],["Minha lista","__list"],...CATS.map(c=>[c,"c:"+c])].map(chip).join("")
+    +(PL.length?'<button class="chip" aria-pressed="false" data-toggle="1">Séries ▾</button>':"");
+  $("chips2").innerHTML=PL.map(p=>chip([p.title,"p:"+p.title])).join("");
   render();
 }
 
 /* ===== Cards ===== */
 function card(v){
   const p=PROG[v.id], pct=p&&p.d?Math.min(100,Math.round(p.t/p.d*100)):0, f=FAV.includes(v.id);
-  return `<div class="card"><button class="play" data-id="${v.id}" data-t="${esc(v.title)}"><div class="thumb" style="${bg(v.thumb)}">${v.dur?`<small>${fmt(v.dur)}</small>`:""}${pct?`<i class="bar" style="width:${pct}%"></i>`:""}</div><h3>${esc(v.title)}</h3><span>${dateFmt(v.date)}</span></button><button class="fav" data-fav="${v.id}" aria-pressed="${f}" aria-label="${f?"Remover da":"Adicionar à"} Minha lista">${f?"✓":"+"}</button></div>`;
+  return `<div class="card"><button class="play" data-id="${v.id}" data-t="${esc(v.title)}"><div class="thumb" style="${bg(v.thumb)}">${v.dur?`<small>${fmt(v.dur)}</small>`:""}${pct?`<i class="bar" style="width:${pct}%"></i>`:""}</div><h3>${esc(v.short||v.title)}</h3><span>${v.spk?esc(v.spk)+" · ":""}${dateFmt(v.date)}</span></button><button class="fav" data-fav="${v.id}" aria-pressed="${f}" aria-label="${f?"Remover da":"Adicionar à"} Minha lista">${f?"✓":"+"}</button></div>`;
 }
-const rowHtml = (title,arr) => arr.length ? `<section><h2>${esc(title)}</h2><div class="rw" data-s="1"><button class="nav l" tabindex="-1" aria-label="Anterior" data-nav="-1">‹</button><div class="row">${arr.map(card).join("")}</div><button class="nav r" tabindex="-1" aria-label="Próximos" data-nav="1">›</button></div></section>` : "";
+const rowHtml = (title,arr,more) => arr.length ? `<section><h2>${esc(title)}${more?`<button class="more" data-c="${esc(more)}">Ver tudo ›</button>`:""}</h2><div class="rw" data-s="1"><button class="nav l" tabindex="-1" aria-label="Anterior" data-nav="-1">‹</button><div class="row">${arr.map(card).join("")}</div><button class="nav r" tabindex="-1" aria-label="Próximos" data-nav="1">›</button></div></section>` : "";
 function navState(rw){ const r=rw.querySelector(".row"); rw.dataset.s=r.scrollLeft<8?"1":"0"; rw.dataset.e=r.scrollLeft+r.clientWidth>=r.scrollWidth-8?"1":"0"; }
 document.addEventListener("scroll",e=>{ if(e.target.classList&&e.target.classList.contains("row")) navState(e.target.parentNode); },true);
 
 function render(){
-  const q=norm($("q").value), y=$("year").value, d=$("dur").value, o=$("sort").value;
+  const q=norm($("q").value), y=$("year").value, d=$("dur").value, o=$("sort").value, sp=$("spk").value;
   const base = cat==="__list" ? ALL.filter(v=>FAV.includes(v.id))
-             : cat ? ((PL.find(p=>p.title===cat)||{ids:[]}).ids.map(i=>V[i])) : ALL;
-  const list = base.filter(v=>(!y||v.date.startsWith(y))&&(!q||norm(v.title).includes(q))&&(!d||(d==="short"?v.dur<=1200:v.dur>1200)))
+             : cat.startsWith("c:") ? ALL.filter(v=>v.cat===cat.slice(2))
+             : cat.startsWith("p:") ? ((PL.find(p=>p.title===cat.slice(2))||{ids:[]}).ids.map(i=>V[i])) : ALL;
+  const list = base.filter(v=>(!sp||v.spk===sp)&&(!y||v.date.startsWith(y))&&(!q||norm(v.title).includes(q))&&(!d||(d==="short"?v.dur<=1200:v.dur>1200)))
     .sort((a,b)=>o==="new"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
-  const filtering = q||y||d||cat||o==="old";
+  const filtering = q||y||d||sp||cat||o==="old";
   renderHero(!filtering);
   if(!list.length){ $("main").innerHTML='<p class="msg">'+(cat==="__list"?"Sua lista está vazia. Toque no + de um vídeo para adicioná-lo.":"Nenhum vídeo encontrado. Limpe os filtros ou tente outra palavra.")+'</p>'; return; }
-  if(filtering){ $("main").innerHTML=`<section><h2>${list.length} vídeo${list.length>1?"s":""}</h2><div class="grid">${list.map(card).join("")}</div></section>`; return; }
+  if(filtering){ $("main").innerHTML=`<section><h2>${cat&&cat!=="__list"?esc(cat.slice(2))+" · ":""}${sp?esc(sp)+" · ":""}${list.length} vídeo${list.length>1?"s":""}</h2><div class="grid">${list.map(card).join("")}</div></section>`; return; }
   const cont = Object.entries(PROG).filter(([id,p])=>V[id]&&p.t>10).sort((a,b)=>b[1].ts-a[1].ts).slice(0,15).map(([id])=>V[id]);
   const recent = [...ALL].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
   $("main").innerHTML = rowHtml("Continuar assistindo",cont) + rowHtml("Minha lista",FAV.map(i=>V[i]).filter(Boolean))
-    + rowHtml("Recentes",recent) + PL.map(p=>rowHtml(p.title,p.ids.slice(0,20).map(i=>V[i]))).join("");
+    + rowHtml("Recentes",recent) + CATS.map(c=>rowHtml(c,ALL.filter(v=>v.cat===c).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20),"c:"+c)).join("")
+    + PL.slice(0,CONFIG.MAX_HOME_ROWS).map(p=>rowHtml("Série · "+p.title,p.ids.slice(0,20).map(i=>V[i]),"p:"+p.title)).join("");
   document.querySelectorAll(".rw").forEach(navState);
 }
 
@@ -259,7 +305,7 @@ function renderHero(show){
 function setHero(i){
   heroI=i; const v=heroList[i]; if(!v) return;
   $("heroBox").style.cssText=bg(v.big||v.thumb);
-  $("hT").textContent=v.title; $("hP").textContent=dateFmt(v.date);
+  $("hT").textContent=v.title; $("hP").textContent=(v.spk?v.spk+" · ":"")+dateFmt(v.date);
   const b=$("hPlay"); b.dataset.id=v.id; b.dataset.t=v.title; b.textContent=PROG[v.id]&&PROG[v.id].t>10?"Continuar":"Assistir";
   const f=$("hFav"); f.dataset.fav=v.id; f.textContent=FAV.includes(v.id)?"✓ Na minha lista":"+ Minha lista";
   document.querySelectorAll(".dots button").forEach((d,k)=>d.setAttribute("aria-current",k===i));
@@ -325,13 +371,14 @@ function stop(){
 
 /* ===== Eventos ===== */
 document.addEventListener("click",e=>{
+  const tg=e.target.closest("[data-toggle]"); if(tg){ const c2=$("chips2"); c2.hidden=!c2.hidden; tg.setAttribute("aria-pressed",!c2.hidden); return; }
   const nv=e.target.closest("[data-nav]"); if(nv){ const row=nv.parentNode.querySelector(".row"); return row.scrollBy({left:+nv.dataset.nav*row.clientWidth*0.85,behavior:"smooth"}); }
   const f=e.target.closest("[data-fav]"); if(f) return toggleFav(f.dataset.fav);
   const dt=e.target.closest("[data-dot]"); if(dt) return setHero(+dt.dataset.dot);
   const c=e.target.closest("[data-id]"); if(c) return play(c.dataset.id,c.dataset.t);
-  const ch=e.target.closest(".chip"); if(ch){ cat=ch.dataset.c; document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===ch)); render(); }
+  const ch=e.target.closest("[data-c]"); if(ch){ cat=ch.dataset.c; document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.c===cat)); render(); if(ch.classList.contains("more")) scrollTo({top:0,behavior:"smooth"}); }
 });
-["q","year","dur","sort"].forEach(id=>$(id).addEventListener("input",render));
+["q","year","spk","dur","sort"].forEach(id=>$(id).addEventListener("input",render));
 $("close").onclick=stop;
 
 /* Navegação por setas (controle remoto de TV / teclado) */
@@ -340,7 +387,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"||(e.key==="Backspace"&&e.target===document.body)) return open&&stop();
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!dir||open||["INPUT","SELECT"].includes(document.activeElement.tagName)) return;
-  const els=[...document.querySelectorAll(".play,.fav,.chip,.btn,.dots button,input,select")].filter(x=>x.offsetParent);
+  const els=[...document.querySelectorAll(".play,.fav,.chip,.more,.btn,.dots button,input,select")].filter(x=>x.offsetParent);
   const cur=document.activeElement; if(!els.includes(cur)) return els[0]&&els[0].focus();
   const a=cur.getBoundingClientRect(); let best=null,bs=1e9;
   els.forEach(x=>{ if(x===cur) return; const b=x.getBoundingClientRect();
