@@ -1,0 +1,33 @@
+# PIBFlix — atualiza o catalog.json automaticamente (a cada 3 horas e sob demanda)
+# Este arquivo deve ficar em: .github/workflows/catalogo.yml
+# Requer o segredo YT_API_KEY em: Settings > Secrets and variables > Actions
+# Desenvolvido por Alex Silva - 2026 | V. 2.0.0
+name: Atualizar catálogo
+
+on:
+  schedule:
+    - cron: "11 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Gerar catalog.json
+        run: node scripts/gerar-catalogo.mjs
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          SITE_URL: https://alexconsulting.github.io/
+      - name: Publicar alteração
+        run: |
+          git config user.name "pibflix-bot"
+          git config user.email "pibflix-bot@users.noreply.github.com"
+          git add catalog.json
+          git diff --cached --quiet || (git commit -m "Atualiza catálogo" && git push)
