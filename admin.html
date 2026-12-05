@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<!--
+  PIBFlix — Painel de curadoria
+  Desenvolvido por Alex Silva - 2026 | V. 2.0.0
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PIBFlix — Curadoria</title>
+<link rel="icon" href="icon-180.png">
+<style>
+:root{--bg:#0a1a24;--bg2:#102230;--card:#16303f;--line:#2d5463;--ink:#e8f4ff;--mute:#8fa3b0;--accent:#8fcdee;--accent-ink:#06141c;--radius:10px;--pad:clamp(16px,4vw,48px);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--ink)}
+body{min-height:100vh;display:flex;flex-direction:column;padding-bottom:84px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:16px;padding:14px var(--pad);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:1.4em}.logo b{color:var(--accent)}.logo small{font-size:.5em;font-weight:600;color:var(--mute);margin-left:8px;text-transform:uppercase;letter-spacing:.08em}
+.who{margin-left:auto;color:var(--mute);font-size:.85em;display:flex;gap:12px;align-items:center}
+main{flex:1;width:min(100%,900px);margin:0 auto;padding:24px var(--pad)}
+.msg{color:var(--mute);padding:30px 0;text-align:center}
+.msg h1{color:var(--ink);font-size:1.4em;margin-bottom:10px}
+section{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:18px}
+section h2{font-size:1.1em;margin-bottom:4px}
+section>p{color:var(--mute);font-size:.88em;margin-bottom:12px}
+input,textarea,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+textarea{resize:vertical;min-height:70px}
+label{display:block;font-size:.85em;color:var(--mute);margin:10px 0 4px}
+.btn{font:inherit;background:var(--accent);color:var(--accent-ink);border:0;border-radius:var(--radius);padding:10px 22px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:rgba(255,255,255,.12);color:var(--ink)}
+.btn[disabled]{opacity:.5;cursor:default}
+.items{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}
+.items li,.res button,.order li{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:8px;padding:6px 10px 6px 6px}
+.items img,.res img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:var(--bg);flex:none}
+.items span,.res span,.order span{flex:1;min-width:0;font-size:.92em;line-height:1.25}
+.items li b{display:flex;gap:4px}
+.items li button,.order button{background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:6px;min-width:34px;height:34px;cursor:pointer;font:inherit}
+.empty{color:var(--mute);padding:8px 4px;font-size:.9em;background:none!important}
+.pick{position:relative}
+.res{display:grid;gap:6px;margin-top:8px}
+.res button{width:100%;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer}
+.res button:hover,.res button:focus-visible{background:#1d3d4f}
+.order{list-style:none;padding:0;display:grid;gap:6px}
+.order li{padding:8px 10px}
+.order input[type=checkbox]{width:20px;height:20px;flex:none}
+.order li.off span{color:var(--mute);text-decoration:line-through}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg2);border-top:1px solid var(--line);padding:12px var(--pad);display:flex;gap:12px;align-items:center;justify-content:flex-end;z-index:5}
+.bar span{margin-right:auto;font-size:.88em;color:var(--mute)}
+.bar span.err{color:#ff8f8f}
+footer{text-align:center;color:var(--mute);font-size:.8em;padding:20px}
+@media (max-width:600px){.items img,.res img{width:56px}.bar{flex-wrap:wrap}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <div class="logo">PIB<b>Flix</b><small>Curadoria</small></div>
+  <div class="who" id="who"></div>
+</header>
+<main id="app"><p class="msg">Carregando…</p></main>
+<div class="bar" id="bar" hidden>
+  <span id="st"></span>
+  <a class="btn ghost" href="index.html" target="_blank" rel="noopener">Ver o PIBFlix</a>
+  <button class="btn" id="save">Publicar alterações</button>
+</div>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 2.0.0</footer>
+
+<script>
+const C = Object.assign({CATALOG_URL:"catalog.json",ADMINS:[],FIREBASE:{}}, window.PIB_CONFIG||{});
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const CATS = C.CATEGORY_NAMES || ["Cultos","Pregações","Devocionais","Estudos","Música","Jovens e Crianças","Eventos","Outros"];
+const blank = () => ({hero:[],pinned:[],pinnedTitle:"Em destaque",hidden:[],catOrder:[],hideCats:[],serOrder:[],hideSer:[],notice:{text:"",url:"",until:""}});
+let ALL=[], V={}, SER=[], S=blank(), user=null, db=null, auth=null, dirty=false;
+
+function status(t,err){ const el=$("st"); el.textContent=t||""; el.className=err?"err":""; }
+function touch(){ dirty=true; status("Alterações ainda não publicadas"); }
+const isAdmin = u => !(C.ADMINS||[]).length || C.ADMINS.map(x=>x.toLowerCase()).includes((u.email||"").toLowerCase());
+function names(key,all){ const o=(S[key]||[]).filter(n=>all.includes(n)); all.forEach(n=>{ if(!o.includes(n)) o.push(n); }); return o; }
+
+/* ---------- inicialização ---------- */
+const loadScript = src => new Promise((ok,no)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
+function msg(h,p,extra){ $("app").innerHTML=`<div class="msg"><h1>${h}</h1><p>${p}</p>${extra||""}</div>`; $("bar").hidden=true; }
+
+async function init(){
+  if(!(C.FIREBASE&&C.FIREBASE.apiKey)) return msg("Firebase não configurado","Preencha o bloco FIREBASE no arquivo <b>config.js</b> (veja o LEIA-ME.md).");
+  try{
+    const r=await fetch(C.CATALOG_URL,{cache:"no-cache"}); const d=await r.json();
+    ALL=d.ALL; ALL.forEach(v=>V[v.id]=v); SER=(d.PL||[]).map(p=>p.title);
+  }catch(e){ return msg("Catálogo não encontrado","O arquivo <b>catalog.json</b> ainda não existe. Rode o workflow “Atualizar catálogo” no GitHub (aba Actions) e recarregue esta página."); }
+  try{
+    const b="https://www.gstatic.com/firebasejs/10.14.1/firebase-";
+    await loadScript(b+"app-compat.js"); await Promise.all([loadScript(b+"auth-compat.js"),loadScript(b+"firestore-compat.js")]);
+    firebase.initializeApp(C.FIREBASE); auth=firebase.auth(); db=firebase.firestore();
+  }catch(e){ return msg("Não foi possível carregar o Firebase","Verifique a conexão e tente novamente."); }
+  auth.onAuthStateChanged(onAuth);
+}
+
+async function onAuth(u){
+  user=u;
+  $("who").innerHTML=u?`${esc(u.email)} <button class="btn ghost" id="out">Sair</button>`:"";
+  if(!u) return msg("Entrar para editar","Use uma conta Google autorizada pela igreja.",'<p><button class="btn" id="in">Entrar com Google</button></p>');
+  if(!isAdmin(u)) return msg("Sem acesso",`A conta ${esc(u.email)} não está na lista de administradores.`);
+  try{
+    const d=await db.collection("config").doc("curadoria").get();
+    if(d.exists){ const x=d.data(); S={...blank(),...x,notice:{...blank().notice,...(x.notice||{})}}; }
+  }catch(e){}
+  S.catOrder=names("catOrder",CATS); S.serOrder=names("serOrder",SER);
+  $("bar").hidden=false; status(""); render();
+}
+
+/* ---------- telas ---------- */
+const thumb = v => v&&v.thumb?`<img src="${esc(v.thumb)}" alt="" loading="lazy">`:`<img alt="">`;
+function item(k,id,i,n){
+  const v=V[id];
+  return `<li><span style="flex:none">${thumb(v)}</span><span>${esc(v?v.title:"(fora do catálogo) "+id)}</span><b>
+    <button data-act="up" data-k="${k}" data-i="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button>
+    <button data-act="dn" data-k="${k}" data-i="${i}" aria-label="Descer" ${i==n-1?"disabled":""}>↓</button>
+    <button data-act="rm" data-k="${k}" data-i="${i}" aria-label="Remover">✕</button></b></li>`;
+}
+function list(k){
+  const a=S[k];
+  return `<ul class="items">${a.map((id,i)=>item(k,id,i,a.length)).join("")||'<li class="empty">Nenhum vídeo selecionado.</li>'}</ul>
+    <div class="pick"><input data-search="${k}" placeholder="Buscar vídeo para adicionar (título, pregador ou série)" aria-label="Buscar vídeo"><div class="res" data-res="${k}"></div></div>`;
+}
+function order(ok,hk,all){
+  const a=names(ok,all);
+  return `<ul class="order">${a.map((n,i)=>`<li class="${S[hk].includes(n)?"off":""}">
+    <input type="checkbox" data-hide="${hk}" data-n="${esc(n)}" ${S[hk].includes(n)?"":"checked"} aria-label="Mostrar ${esc(n)}"><span>${esc(n)}</span>
+    <button data-act="mv" data-ok="${ok}" data-n="${esc(n)}" data-d="-1" aria-label="Subir" ${i==0?"disabled":""}>↑</button>
+    <button data-act="mv" data-ok="${ok}" data-n="${esc(n)}" data-d="1" aria-label="Descer" ${i==a.length-1?"disabled":""}>↓</button></li>`).join("")}</ul>`;
+}
+function render(){
+  const n=S.notice;
+  $("app").innerHTML=`
+  <section><h2>Banner rotativo</h2><p>Vídeos que passam no destaque do topo, na ordem abaixo. Vazio = os últimos publicados.</p>${list("hero")}</section>
+  <section><h2>Fileira em destaque</h2><p>Aparece no alto da tela inicial (ex.: série atual, campanha, culto especial).</p>
+    <label for="pt">Título da fileira</label><input id="pt" maxlength="40" value="${esc(S.pinnedTitle)}"><div style="height:12px"></div>${list("pinned")}</section>
+  <section><h2>Vídeos escondidos</h2><p>Não aparecem em lugar nenhum do PIBFlix (ensaios, testes, lives sem edição).</p>${list("hidden")}</section>
+  <section><h2>Ordem das categorias</h2><p>Use as setas para ordenar. Desmarque para esconder a categoria.</p>${order("catOrder","hideCats",CATS)}</section>
+  <section><h2>Ordem das séries (playlists)</h2><p>Séries não marcadas ficam escondidas.</p>${SER.length?order("serOrder","hideSer",SER):'<p class="msg">Nenhuma playlist no catálogo.</p>'}</section>
+  <section><h2>Aviso no topo</h2><p>Mensagem curta para todos os visitantes (ex.: “Culto especial domingo às 19h”). Deixe o texto vazio para não mostrar.</p>
+    <label for="nt">Texto</label><textarea id="nt" maxlength="200">${esc(n.text)}</textarea>
+    <label for="nu">Link (opcional, começa com https://)</label><input id="nu" value="${esc(n.url)}">
+    <label for="nd">Mostrar até (opcional)</label><input id="nd" type="date" value="${esc(n.until)}"></section>`;
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#in")){ try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(x){ if(x.code!=="auth/popup-closed-by-user") status("Não foi possível entrar.",true); } return; }
+  if(e.target.closest("#out")){ await auth.signOut(); return; }
+  if(e.target.closest("#save")) return save();
+  const b=e.target.closest("[data-act]"); if(!b) return;
+  const act=b.dataset.act;
+  if(act==="mv"){ const a=names(b.dataset.ok,b.dataset.ok==="catOrder"?CATS:SER), i=a.indexOf(b.dataset.n), j=i+(+b.dataset.d); if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; S[b.dataset.ok]=a; }
+  else if(act==="add"){ const a=S[b.dataset.k]; if(!a.includes(b.dataset.id)&&a.length<(b.dataset.k==="hero"?10:b.dataset.k==="pinned"?20:500)) a.push(b.dataset.id); }
+  else{ const a=S[b.dataset.k], i=+b.dataset.i;
+    if(act==="rm") a.splice(i,1);
+    else{ const j=i+(act==="up"?-1:1); if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; } }
+  touch(); render();
+});
+document.addEventListener("change",e=>{
+  const c=e.target.closest("[data-hide]"); if(!c) return;
+  const a=S[c.dataset.hide], n=c.dataset.n, i=a.indexOf(n);
+  if(c.checked&&i>=0) a.splice(i,1); else if(!c.checked&&i<0) a.push(n);
+  touch(); render();
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.search){
+    const w=norm(t.value).split(/\s+/).filter(Boolean), box=document.querySelector(`[data-res="${t.dataset.search}"]`);
+    if(!w.length){ box.innerHTML=""; return; }
+    const rs=ALL.filter(v=>!S[t.dataset.search].includes(v.id)&&w.every(x=>norm(v.title+" "+v.desc).includes(x))).slice(0,8);
+    box.innerHTML=rs.map(v=>`<button data-act="add" data-k="${t.dataset.search}" data-id="${v.id}">${thumb(v)}<span>${esc(v.title)}</span></button>`).join("")||'<p class="msg" style="padding:8px">Nada encontrado.</p>';
+  }
+  else if(t.id==="pt"){ S.pinnedTitle=t.value; touch(); }
+  else if(t.id==="nt"){ S.notice.text=t.value; touch(); }
+  else if(t.id==="nu"){ S.notice.url=t.value; touch(); }
+  else if(t.id==="nd"){ S.notice.until=t.value; touch(); }
+});
+window.addEventListener("beforeunload",e=>{ if(dirty){ e.preventDefault(); e.returnValue=""; } });
+
+async function save(){
+  const url=S.notice.url.trim();
+  if(url&&!/^https?:\/\//.test(url)) return status("O link do aviso precisa começar com https://",true);
+  const btn=$("save"); btn.disabled=true; status("Publicando…");
+  const doc={hero:S.hero,pinned:S.pinned,pinnedTitle:(S.pinnedTitle||"").trim()||"Em destaque",hidden:S.hidden,
+    catOrder:names("catOrder",CATS),hideCats:S.hideCats,serOrder:names("serOrder",SER),hideSer:S.hideSer,
+    notice:{text:S.notice.text.trim(),url,until:S.notice.until||""},updated:Date.now(),by:user.email};
+  try{
+    await db.collection("config").doc("curadoria").set(doc);
+    dirty=false; status("Publicado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+". Pode levar alguns instantes para aparecer no PIBFlix.");
+  }catch(e){
+    status(e.code==="permission-denied"?"Sem permissão para publicar: seu e-mail não está nas regras do Firestore.":"Erro ao publicar: "+e.message,true);
+  }
+  btn.disabled=false;
+}
+init();
+</script>
+</body>
+</html>
