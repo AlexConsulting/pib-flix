@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PIBFlix — vídeos da Primeira Igreja Batista de Mauá
-  Desenvolvido por Alex Silva - 2026 | V. 1.3.0
+  Desenvolvido por Alex Silva - 2026 | V. 1.4.0
 -->
 <html lang="pt-BR">
 <head>
@@ -65,14 +65,34 @@ section h2{padding:0 var(--pad);margin-bottom:10px;font-size:1.25em}
 .more{background:none;border:0;color:var(--accent);font-size:.65em;font-weight:600;cursor:pointer;margin-left:12px}
 .msg{padding:40px var(--pad);color:var(--mute)}
 footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85em;border-top:1px solid var(--line)}
-#player{position:fixed;inset:0;z-index:10;background:rgba(3,8,20,.92);display:none;align-items:center;justify-content:center;padding:var(--pad)}
+#player{position:fixed;inset:0;z-index:10;background:rgba(3,8,20,.92);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:var(--pad)}
 #player.open{display:flex}
-#player .box{width:min(100%,1100px)}
+#player .box{width:min(100%,1100px);margin:auto}
 #player .frame{aspect-ratio:16/9;background:#000;border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
 #player .frame p{padding:20px}
 #player iframe{width:100%;height:100%;border:0}
 #player h2{margin:14px 0 8px;font-size:1.2em}
-#player .close{float:right;margin-top:14px}
+.stage{position:relative}
+.nextbox{position:absolute;right:16px;bottom:16px;max-width:min(380px,90%);background:rgba(10,26,36,.95);border:1px solid var(--line);border-radius:var(--radius);padding:14px;z-index:3}
+.nextbox p{color:var(--mute);font-size:.85em}
+.nextbox h3{font-size:1em;margin:4px 0 12px}
+.info{padding:14px 2px 40px}
+.meta{color:var(--mute);margin:2px 0 12px}
+.desc{white-space:pre-line;color:var(--mute);max-width:80ch;margin:14px 0 4px}
+.desc.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:10px 20px;border-radius:999px;font-weight:600;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.tvb{margin:8px 0 0}
+html.tv{--pad:64px}
+html.tv body{font-size:clamp(20px,2vw,30px)}
+html.tv header{position:static}
+html.tv .nav,html.tv .dots{display:none!important}
+html.tv :focus-visible{outline:5px solid var(--accent);outline-offset:4px}
+html.tv .card:focus-within{transform:scale(1.08)}
+html.tv .row .card{flex-basis:clamp(260px,22vw,420px)}
+html.tv .chip{padding:10px 24px}
+html.tv select,html.tv input{padding:12px 22px}
+html.tv .hero{min-height:46vh}
 .card{position:relative}
 .card .play{display:block;width:100%;background:none;border:0;text-align:left;cursor:pointer;padding:0;color:inherit}
 .fav{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(10,26,36,.75);font-size:1.1em;line-height:1;cursor:pointer}
@@ -117,25 +137,40 @@ footer{text-align:center;padding:24px var(--pad);color:var(--mute);font-size:.85
 <div class="chips" id="chips2" hidden aria-label="Séries e playlists"></div>
 <div id="hero"></div>
 <main id="main"><p class="msg">Carregando vídeos…</p></main>
-<footer>Desenvolvido por Alex Silva - 2026 | V. 1.3.0</footer>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 1.4.0<br><button class="more tvb" id="tvbtn"></button></footer>
 
 <div id="player" role="dialog" aria-modal="true" aria-label="Reprodutor">
   <div class="box">
-    <div class="frame" id="frame"></div>
-    <button class="btn close" id="close">Fechar</button>
-    <h2 id="ptitle"></h2>
+    <div class="stage">
+      <div class="frame" id="frame"></div>
+      <div class="nextbox" id="nextbox" hidden></div>
+    </div>
+    <div class="info">
+      <h2 id="ptitle"></h2>
+      <p class="meta" id="pmeta"></p>
+      <div class="acts">
+        <button class="btn ghost" id="pfav"></button>
+        <button class="btn ghost" id="pshare">Compartilhar</button>
+        <button class="btn" id="close">Fechar</button>
+      </div>
+      <p class="desc clamp" id="pdesc"></p>
+      <button class="more" id="pmore" hidden>Mostrar mais</button>
+      <div id="prel"></div>
+    </div>
   </div>
 </div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 /* ===== Configuração ===== */
 const CONFIG = {
-  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",  // cole aqui a chave da YouTube Data API v3
+  API_KEY: "AIzaSyA_3WjoU_6roCZQEzZyMv4BKiUlTPwptLQ",   // cole aqui a chave da YouTube Data API v3
   CHANNEL_ID: "UC0-ZVt4I_S22nmo3_Q9iW5Q",    // @pibdemauasp
   MAX_VIDEOS: 300,
   HIDE_SHORTS: true,                         // esconde vídeos de até 60 segundos
   USE_PLAYLISTS: true,                       // usa as playlists do canal como categorias
   MAX_PLAYLISTS: 15,
+  AUTOPLAY_NEXT: true, NEXT_SECONDS: 8,       // toca o próximo da série ao terminar (com contagem regressiva)
   // Conteúdo a esconder do catálogo
   HIDE_VIDEO_IDS: [],                        // ex.: ["abc123XYZ_-"]
   HIDE_TITLE_WORDS: [],                      // ex.: ["ensaio","teste"] (qualquer parte do título)
@@ -167,6 +202,11 @@ const store = {
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 let PROG = store.get("pib_prog",{}), FAV = store.get("pib_fav",[]);
+const IS_TV = /(\bTV\b|SMART-TV|SmartTV|Tizen|Web0S|webOS|AFT[A-Z]|BRAVIA|GoogleTV|CrKey|HbbTV)/i.test(navigator.userAgent) || /[?&]tv=1/.test(location.search);
+let tvMode = store.get("pib_tv",null); if(tvMode==null) tvMode = IS_TV;
+function applyTv(){ document.documentElement.classList.toggle("tv",tvMode); $("tvbtn").textContent = tvMode?"Modo TV: ligado":"Modo TV: desligado"; }
+applyTv();
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),2200); }
 
 function secs(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||"")||[]; return (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0); }
 function fmt(s){ const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60; return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(r).padStart(2,"0"); }
@@ -196,7 +236,7 @@ async function load(){
     ALL = items.map(x=>{ const t=x.snippet.thumbnails||{}; return {
       id:x.contentDetails.videoId, title:x.snippet.title, date:x.contentDetails.videoPublishedAt||x.snippet.publishedAt,
       thumb:(t.high||t.medium||{}).url||"", big:(t.maxres||t.standard||t.high||{}).url||"",
-      dur:dur[x.contentDetails.videoId]||0, cat:category(x.snippet.title)
+      dur:dur[x.contentDetails.videoId]||0, cat:category(x.snippet.title), desc:x.snippet.description||""
     };}).filter(v=>v.title!=="Private video"&&v.title!=="Deleted video"&&!(CONFIG.HIDE_SHORTS&&v.dur>0&&v.dur<=60));
     if(CONFIG.USE_PLAYLISTS){
       try{
@@ -214,7 +254,7 @@ async function load(){
 
 function demo(){
   const t=["Culto de Domingo","Devocional da Semana","Estudo Bíblico","Louvor e Adoração","Encontro de Jovens","Conferência Especial"];
-  ALL = Array.from({length:24},(_,i)=>({id:"demo"+i,title:t[i%6]+" — exemplo "+(i+1)+(i%2?" - Pr. Emanuel Uchoa":" - Pr. Nilber Joaquim"),date:new Date(2026,11-(i%12),20-i%9).toISOString(),thumb:"",big:"",dur:600+i*173,cat:category(t[i%6])}));
+  ALL = Array.from({length:24},(_,i)=>({id:"demo"+i,title:t[i%6]+" — exemplo "+(i+1)+(i%2?" - Pr. Emanuel Uchoa":" - Pr. Nilber Joaquim"),date:new Date(2026,11-(i%12),20-i%9).toISOString(),thumb:"",big:"",dur:600+i*173,cat:category(t[i%6]),desc:"Descrição de exemplo do vídeo, apenas para o modo demonstração."}));
   finalize();
 }
 
@@ -259,6 +299,9 @@ function finalize(){
     +(PL.length?'<button class="chip" aria-pressed="false" data-toggle="1">Séries ▾</button>':"");
   $("chips2").innerHTML=PL.map(p=>chip([p.title,"p:"+p.title])).join("");
   render();
+  const hm=/^#v=([\w-]{11})$/.exec(location.hash);
+  if(hm&&V[hm[1]]) play(hm[1],V[hm[1]].title);
+  else if(tvMode){ const f=$("hPlay")||document.querySelector(".play"); if(f) f.focus({preventScroll:true}); }
 }
 
 /* ===== Cards ===== */
@@ -320,7 +363,7 @@ function toggleFav(id){
   store.set("pib_fav",FAV);
   const on=FAV.includes(id);
   document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{
-    if(b.id==="hFav") b.textContent=on?"✓ Na minha lista":"+ Minha lista";
+    if(b.id==="hFav"||b.id==="pfav") b.textContent=on?"✓ Na minha lista":"+ Minha lista";
     else{ b.textContent=on?"✓":"+"; b.setAttribute("aria-pressed",on); b.setAttribute("aria-label",(on?"Remover da":"Adicionar à")+" Minha lista"); }
   });
   if(cat==="__list") render();
@@ -344,34 +387,90 @@ function saveProg(){
   if(t>=d-20) delete PROG[cur]; else if(t>10) PROG[cur]={t:Math.floor(t),d:Math.floor(d),ts:Date.now()};
   store.set("pib_prog",PROG);
 }
+let curPL="", nextTimer=null;
+const byDate = (a,b) => V[a].date.localeCompare(V[b].date);
+function seriesOf(id){ return PL.find(x=>x.title===curPL&&x.ids.includes(id)) || PL.find(x=>x.ids.includes(id)); }
+function nextOf(v){
+  const p=seriesOf(v.id); if(!p) return null;
+  const s=[...p.ids].sort(byDate), i=s.indexOf(v.id);
+  return V[s[i+1]] || null;
+}
+function related(v){
+  const out=[], add=id=>{ if(id&&id!==v.id&&V[id]&&!out.includes(id)) out.push(id); };
+  const p=seriesOf(v.id);
+  if(p){ const s=[...p.ids].sort(byDate), i=s.indexOf(v.id); s.slice(i+1).forEach(add); s.slice(0,i).reverse().forEach(add); }
+  if(v.spk) ALL.filter(x=>x.spk===v.spk).forEach(x=>add(x.id));
+  ALL.filter(x=>x.cat===v.cat).forEach(x=>add(x.id));
+  return out.slice(0,12).map(i=>V[i]);
+}
+function fillInfo(v){
+  $("ptitle").textContent=v.title;
+  $("pmeta").textContent=[v.spk,dateFmt(v.date),v.dur?fmt(v.dur):"",v.cat].filter(Boolean).join(" · ");
+  const d=(v.desc||"").trim().slice(0,2000);
+  $("pdesc").textContent=d; $("pdesc").hidden=!d; $("pdesc").classList.add("clamp");
+  $("pmore").hidden=d.length<180; $("pmore").textContent="Mostrar mais";
+  const f=$("pfav"); f.dataset.fav=v.id; f.textContent=FAV.includes(v.id)?"✓ Na minha lista":"+ Minha lista";
+  $("prel").innerHTML=rowHtml("Mais como este",related(v));
+  $("prel").querySelectorAll(".rw").forEach(navState);
+}
+function showNext(nx){
+  let n=CONFIG.NEXT_SECONDS; const box=$("nextbox");
+  box.innerHTML=`<p>A seguir em <b id="ncount">${n}</b>s</p><h3>${esc(nx.short||nx.title)}</h3><div class="acts"><button class="btn" data-id="${nx.id}" data-t="${esc(nx.title)}">Assistir agora</button><button class="btn ghost" id="ncancel">Cancelar</button></div>`;
+  box.hidden=false; box.querySelector(".btn").focus();
+  clearInterval(nextTimer);
+  nextTimer=setInterval(()=>{ n--; const c=$("ncount"); if(c) c.textContent=n; if(n<=0){ clearInterval(nextTimer); play(nx.id,nx.title); } },1000);
+}
 async function play(id,title){
-  lastFocus=document.activeElement; cur=id;
-  $("ptitle").textContent=title; $("player").classList.add("open"); $("close").focus();
+  const v=V[id], wasOpen=$("player").classList.contains("open");
+  if(!wasOpen) lastFocus=document.activeElement;
+  clearInterval(nextTimer); $("nextbox").hidden=true;
+  if(yt){ saveProg(); clearInterval(progTimer); try{ yt.destroy(); }catch(e){} yt=null; }
+  cur=id;
+  if(v){ const p=seriesOf(id); curPL=p?p.title:""; fillInfo(v); } else { $("ptitle").textContent=title; }
+  $("player").classList.add("open"); $("player").scrollTop=0; document.body.style.overflow="hidden";
+  try{ history.replaceState(null,"",location.pathname+location.search+"#v="+id); }catch(e){}
+  $("close").focus();
   if(!/^[\w-]{11}$/.test(id)){ $("frame").innerHTML="<p>Modo demonstração — informe a API_KEY para assistir aos vídeos reais.</p>"; return; }
   $("frame").innerHTML='<div id="yt"></div>';
   const start=Math.floor((PROG[id]||{}).t||0);
   try{
     await loadYT();
+    if(cur!==id) return;
     yt=new YT.Player("yt",{width:"100%",height:"100%",videoId:id,host:"https://www.youtube-nocookie.com",
       playerVars:{autoplay:1,rel:0,start,playsinline:1},
-      events:{onStateChange:e=>{ if(e.data===0){ delete PROG[cur]; store.set("pib_prog",PROG); } else if(e.data===2) saveProg(); }}});
+      events:{onStateChange:e=>{
+        if(e.data===0){ delete PROG[cur]; store.set("pib_prog",PROG); const nx=v&&nextOf(v); if(CONFIG.AUTOPLAY_NEXT&&nx) showNext(nx); }
+        else if(e.data===2) saveProg(); }}});
     progTimer=setInterval(saveProg,5000);
   }catch(e){
-    $("frame").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&start=${start}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(title)}"></iframe>`;
+    $("frame").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&start=${start}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(title||"")}"></iframe>`;
   }
 }
 function stop(){
-  saveProg(); clearInterval(progTimer);
+  saveProg(); clearInterval(progTimer); clearInterval(nextTimer);
   try{ yt&&yt.destroy(); }catch(e){}
-  yt=null; cur=null;
-  $("player").classList.remove("open"); $("frame").innerHTML="";
+  yt=null; cur=null; curPL="";
+  $("nextbox").hidden=true; $("player").classList.remove("open"); $("frame").innerHTML="";
+  document.body.style.overflow="";
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
   if(lastFocus) lastFocus.focus();
   render();
+}
+async function share(id){
+  const v=V[id]; if(!v) return;
+  const url=location.origin+location.pathname+"#v="+id, data={title:v.title,text:v.title+" — PIBFlix",url};
+  try{ if(navigator.share){ await navigator.share(data); return; } }catch(e){ if(e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(url); toast("Link copiado"); }
+  catch(e){ window.prompt("Copie o link do vídeo:",url); }
 }
 
 /* ===== Eventos ===== */
 document.addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]"); if(tg){ const c2=$("chips2"); c2.hidden=!c2.hidden; tg.setAttribute("aria-pressed",!c2.hidden); return; }
+  if(e.target.closest("#pshare")) return share(cur);
+  if(e.target.closest("#pmore")){ const d=$("pdesc"); d.classList.toggle("clamp"); $("pmore").textContent=d.classList.contains("clamp")?"Mostrar mais":"Mostrar menos"; return; }
+  if(e.target.closest("#ncancel")){ clearInterval(nextTimer); $("nextbox").hidden=true; return; }
+  if(e.target.closest("#tvbtn")){ tvMode=!tvMode; store.set("pib_tv",tvMode); applyTv(); return; }
   const nv=e.target.closest("[data-nav]"); if(nv){ const row=nv.parentNode.querySelector(".row"); return row.scrollBy({left:+nv.dataset.nav*row.clientWidth*0.85,behavior:"smooth"}); }
   const f=e.target.closest("[data-fav]"); if(f) return toggleFav(f.dataset.fav);
   const dt=e.target.closest("[data-dot]"); if(dt) return setHero(+dt.dataset.dot);
@@ -381,14 +480,16 @@ document.addEventListener("click",e=>{
 ["q","year","spk","dur","sort"].forEach(id=>$(id).addEventListener("input",render));
 $("close").onclick=stop;
 
-/* Navegação por setas (controle remoto de TV / teclado) */
+/* Teclado e controle remoto: setas navegam, "voltar" fecha o player */
 document.addEventListener("keydown",e=>{
-  const open=$("player").classList.contains("open");
-  if(e.key==="Escape"||(e.key==="Backspace"&&e.target===document.body)) return open&&stop();
+  const open=$("player").classList.contains("open"), tag=document.activeElement.tagName;
+  const back=["Escape","BrowserBack","GoBack","XF86Back"].includes(e.key)||[4,10009,461].includes(e.keyCode)||(e.key==="Backspace"&&!["INPUT","SELECT"].includes(tag));
+  if(back){ if(open){ e.preventDefault(); stop(); } return; }
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(!dir||open||["INPUT","SELECT"].includes(document.activeElement.tagName)) return;
-  const els=[...document.querySelectorAll(".play,.fav,.chip,.more,.btn,.dots button,input,select")].filter(x=>x.offsetParent);
-  const cur=document.activeElement; if(!els.includes(cur)) return els[0]&&els[0].focus();
+  if(!dir||["INPUT","SELECT"].includes(tag)) return;
+  const scope=open?$("player"):document;
+  const els=[...scope.querySelectorAll(".play,.fav,.chip,.more,.btn,.dots button,input,select")].filter(x=>x.offsetParent&&!x.closest("[hidden]"));
+  const cur=document.activeElement; if(!els.includes(cur)){ if(els[0]){ e.preventDefault(); els[0].focus(); } return; }
   const a=cur.getBoundingClientRect(); let best=null,bs=1e9;
   els.forEach(x=>{ if(x===cur) return; const b=x.getBoundingClientRect();
     const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
