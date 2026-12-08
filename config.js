@@ -1,6 +1,6 @@
 /*
   PIBFlix — configurações do ambiente (edite só este arquivo)
-  Desenvolvido por Alex Silva - 2026 | V. 2.2.0
+  Desenvolvido por Alex Silva - 2026 | V. 2.2.3
 */
 window.PIB_CONFIG = {
   // Chave da YouTube Data API v3 (restrita ao domínio do site)

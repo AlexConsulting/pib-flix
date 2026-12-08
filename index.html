@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PIBFlix — vídeos da Primeira Igreja Batista de Mauá
-  Desenvolvido por Alex Silva - 2026 | V. 2.2.0
+  Desenvolvido por Alex Silva - 2026 | V. 2.2.3
 -->
 <html lang="pt-BR">
 <head>
@@ -69,6 +69,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer
 .moreb{text-align:center;padding:18px}
 .chips{display:flex;gap:8px;padding:4px var(--pad) 12px;overflow-x:auto;scrollbar-width:none}
 .chips[hidden]{display:none}
+#chips2{flex-wrap:wrap;overflow:visible;max-height:46vh;overflow-y:auto;padding-bottom:12px}
+#chips2 .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .chip{white-space:nowrap;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:6px 16px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .hero{position:relative;margin:0 var(--pad);border-radius:var(--radius);overflow:hidden;min-height:clamp(220px,42vw,520px);display:flex;align-items:flex-end;background:var(--card) center/cover}
@@ -160,6 +162,7 @@ html.tv :focus-visible{outline:4px solid var(--accent);outline-offset:3px}
 html.tv .card:focus-within{transform:scale(1.07)}
 html.tv .row .card{flex-basis:clamp(240px,20vw,400px)}
 html.tv .chips{flex-wrap:wrap;overflow:visible}
+html.tv #chips2{max-height:none}
 html.tv .chip{padding:8px 20px}
 html.tv select,html.tv input{padding:10px 20px}
 html.tv .fbar{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}
@@ -211,7 +214,7 @@ html.tv .btn{padding:10px 30px}
 </div>
 <div id="hero"></div>
 <main id="main"><div class="skel" aria-busy="true" aria-label="Carregando vídeos"><i></i><i></i><i></i><i></i><i></i><i></i></div></main>
-<footer>Desenvolvido por Alex Silva - 2026 | V. 2.2.0<br><button class="more tvb" id="tvbtn"></button></footer>
+<footer>Desenvolvido por Alex Silva - 2026 | V. 2.2.3<br><button class="more tvb" id="tvbtn"></button></footer>
 
 <div id="player" role="dialog" aria-modal="true" aria-label="Reprodutor">
   <div class="box">
